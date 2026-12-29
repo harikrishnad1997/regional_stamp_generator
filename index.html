@@ -469,19 +469,27 @@
 #picker-view .fsign.hl {stroke:var(--accent);stroke-width:3.4}
 #picker-view .fstart {fill:#EAD9B8;stroke:var(--brown);stroke-width:2.6}
 #picker-view .fstart.hl {stroke:var(--accent);stroke-width:4}
-#picker-view .fq {font-size:10.5px;font-weight:700;fill:#3E2716;text-anchor:middle}
+#picker-view .fq {font-size:12px;font-weight:700;fill:#3E2716;text-anchor:middle}
 #picker-view .fq-big {font-size:16px;font-weight:700;fill:#3E2716;text-anchor:middle;font-family:"Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.02em}
 #picker-view .fbadge {fill:#1E5B3A;stroke:#fff;stroke-width:1.2}
 #picker-view .fbadge.no {fill:#5B3A26}
 #picker-view .fbadge.hl {fill:var(--accent)}
-#picker-view .fbadge-t {font-size:8.5px;font-weight:700;fill:#fff;text-anchor:middle}
+#picker-view .fbadge-t {font-size:10px;font-weight:700;fill:#fff;text-anchor:middle}
 #picker-view .fpark {cursor:pointer}
 #picker-view .fpark-card {fill:#1E5B3A;stroke:#3E2716;stroke-width:1.4}
 #picker-view .fpark:hover .fpark-card {fill:#2C7A4C}
 #picker-view .fpark.hl .fpark-card {fill:var(--accent);stroke-width:3}
-#picker-view .fpark-t {font-size:10px;font-weight:700;fill:#FFF8E7;pointer-events:none}
+#picker-view .fpark-t {font-size:11.5px;font-weight:700;fill:#FFF8E7;pointer-events:none}
 #picker-view .fstate-card {fill:#EAD9B8;stroke:var(--brown);stroke-width:1.4}
 #picker-view .fstate-t {font-size:12.5px;font-style:italic;fill:#5B3A26;text-anchor:middle}
+#picker-view .flow-shell {position:relative}
+#picker-view .flow-overlay {position:absolute;top:12px;right:12px;width:min(340px,88%);max-height:calc(100% - 24px);overflow:auto;
+  background:var(--card);border:2px solid var(--brown);border-radius:14px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.28);z-index:5}
+#picker-view .flow-overlay img {width:100%;height:120px;object-fit:cover;border-radius:9px;display:block;margin-bottom:10px}
+#picker-view .flow-close {float:right;font:inherit;font-weight:700;border:none;background:none;cursor:pointer;color:var(--muted);font-size:19px;line-height:1}
+#picker-view .fcredit {font-size:13px;font-weight:700;fill:#5B3A26}
+#picker-view .flow-wrap {cursor:grab}
+#picker-view .flow-wrap:active {cursor:grabbing}
 #picker-view .steps {list-style:none;margin:10px 0 4px;padding:0;counter-reset:step}
 #picker-view .steps li {counter-increment:step;margin:0 0 8px}
 #picker-view .step {width:100%;text-align:left;font:inherit;cursor:pointer;border:1px solid var(--line);
@@ -1066,9 +1074,12 @@
       <button class="btn" id="flow-zoom-out" aria-label="Zoom out">−</button>
       <button class="btn" id="flow-zoom-in" aria-label="Zoom in">+</button>
       <button class="btn" id="flow-fit">Fit one screen</button>
+      <button class="btn" id="flow-start">Go to start</button>
     </div>
-    <div id="flow-path" class="note">Pick a park on the chart and its full question → answer path will show here.</div>
-    <div class="flow-wrap" id="flow-wrap"></div>
+    <div class="flow-shell">
+      <div class="flow-wrap" id="flow-wrap"></div>
+      <div id="flow-path" class="flow-overlay hidden"></div>
+    </div>
   </section>
 
   <footer>
@@ -1496,10 +1507,10 @@ document.querySelectorAll('a[href]:not([href^="#"])').forEach(a => {
   a.target = "_blank"; a.rel = "noopener";
 });
 
-/* Recreated flowchart, poster-style like the original picture: one-screen
-   cream poster, big start sign, winding dashed trails, question signposts,
-   answer badges, and park photo cards at slight angles.
-   Hover/tap a park to highlight its trail and read its path.
+/* Recreated flowchart poster, matching the Muse space version: one-screen
+   landscape poster, big start sign top-right, tinted region zones, winding
+   dashed trails, question signposts, answer badges, park photo cards.
+   Hover/tap a park to light its numbered route; path opens as an overlay.
    Park photos: National Park Service (nps.gov), Cahokia: cahokiamounds.org. */
 const SHORT_Q = {
 "Do you want to visit a National Park?":"Do you want to visit a National Park?",
@@ -1557,7 +1568,6 @@ const SHORT_Q = {
 "Do you like multi-day hikes?":"Multi-day hikes?"
 };
 const PARK_IMG = {"acadia":"https://www.nps.gov/common/uploads/banner_image/ner/homepage/6B1F4159-F010-E2C4-5AD7D3C0ED65EC07.jpg","samoa":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/25FAA5B5-1DD8-B71B-0B96C6CD4CEB4517.jpg","arches":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/0A1D8E19-EC46-C240-E108559CE8609123.jpg","badlands":"https://www.nps.gov/common/uploads/banner_image/mwr/homepage/C4524107-A9DF-29E3-80B8554266867C06.jpg","bigbend":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/F69740AB-1DD8-B71B-0BF4CCD783D01EDD.JPG","biscayne":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/1FCA9BB2-C027-31FF-D77F060FFA94ABBD.jpg","blackcanyon":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/28D433BD-9F42-8DF4-39E29A7783EFD79F.jpg","bryce":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/1DB59E1B-A974-0512-565535214BD62FD1.jpg","canyonlands":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/0B5242D9-A949-CDF9-39AAC40183326ECB.jpg","capitolreef":"https://www.nps.gov/common/uploads/structured_data/3C82E3C7-1DD8-B71B-0B4181834EE46AED.jpg","carlsbad":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/07CA762D-1DD8-B71B-0B5263929F1AEAC2.jpg","channelislands":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/8B1831DF-1DD8-B71B-0BF9865C590EE5A5.jpg","chiricahua":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/AA9475A7-AE13-A5C3-0EB9BA667C5E2FE7.jpg","congaree":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/F2511AA6-077D-1523-A9C2D6E72A8D2E97.jpg","craterlake":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/6B97B34B-1DD8-B71B-0B609E4FF8532FE9.jpg","cuyahoga":"https://www.nps.gov/common/uploads/banner_image/mwr/homepage/0259096B-0813-0FE6-5855DC86EA709ACA.jpg","deathvalley":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/8A274E4D-C9F5-C45C-4AB2CDD4FA838583.jpg","denali":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/ECE79510-155D-9421-1FCF6F833BD84413.jpg","drytortugas":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/B8CF5C7E-1DD8-B71B-0B62F152705DCACA.jpg","everglades":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/44423E6F-FC4D-6B41-5F627F854F5791ED.jpeg","gates":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/80BF2CBB-1DD8-B71B-0B0EE177F0BF9659.jpg","gatewayarch":"https://www.nps.gov/common/uploads/banner_image/mwr/homepage/63841426-D5F9-602F-192C46B9C6728AEA.jpeg","glacier":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/C5A56E57-BB50-A74E-C7FA6F9F2218D91F.jpg","glacierbay":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/3BB1EBD0-9642-3D1C-E8F8EAFFEBAA8F33.jpg","grandcanyon":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/99556161-1DD8-B71B-0B896E4D786C6B47.jpg","grandteton":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/B3CF0402-0C72-2247-816D63B41D1B3300.jpg","greatbasin":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/201FE384-F8DF-7A67-F799282C9034E8B1.jpg","greatsanddunes":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/40B6A775-D31E-2E17-A3D01E8D5D05BFD5.jpeg","greatsmoky":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/747B3819-F172-2AEA-B362B1FC038D2106.jpg","guadalupe":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/80E2D888-F25A-75F0-639ADEB893018593.jpg","haleakala":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/357AE736-1DD8-B71B-0B099C77F75FF816.jpg","hawaiivolcanoes":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/36C3E97C-965A-0FBC-49F40566687E9E0E.jpg","hotsprings":"https://www.nps.gov/common/uploads/structured_data/C0D8DFDD-F151-C5B0-3004B0088C98BA5A.jpg","indianadunes":"https://www.nps.gov/common/uploads/banner_image/mwr/homepage/D861DCC5-D20D-94B1-BF92E14EA155A584.jpg","isleroyale":"https://www.nps.gov/common/uploads/banner_image/mwr/homepage/8CE68B5C-E8CC-52BB-BE729AEF6A3FE135.jpeg","joshuatree":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/C8E386CA-E68F-E483-2C9C8C50BA8B4DEE.jpg","katmai":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/8A206307-EC89-57E9-0E24EC76383C1E3C.jpg","kenaifjords":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/479F536C-0578-CA8B-EA9306523C814E70.jpg","kingscanyon":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/14B0FC86-DB98-FED5-4605BEDEEB487B7B.jpg","kobuk":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/3AA12CC6-E6E6-9F7D-79DA7C33936C11AC.jpg","lakeclark":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/9D511285-1DD8-B71B-0B39C127CBF6FD5D.jpg","lassen":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/4092E028-988D-C75D-56E62D51A83D26C7.jpg","mammothcave":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/3E9D974D-C283-26E1-1B85C4C14E7F66EA.jpg","mesaverde":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/E06DAC3A-F89E-05AC-8383F3AF5699EBB8.jpg","mountrainier":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/EFEE6DC6-1DD8-B71B-0B9A2188BE6539A9.jpg","newriver":"https://www.nps.gov/common/uploads/banner_image/ner/homepage/EA12B8AB-F036-916E-66218D90C8CC9667.jpg","northcascades":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/575C3B44-1DD8-B71B-0BD879DB3BC0AD69.jpg","olympic":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/24B35902-92B6-77CA-0C35FCF526C94819.jpg","petrifiedforest":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/150EC131-05BF-1222-9FA407EC6101A8B7.jpg","pinnacles":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/2913AF89-1DD8-B71B-0B428CC0594DA1F3.jpg","redwood":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/0FBA9AF8-1DD8-B71B-0BF72F798FF5BC7E.jpg","rockymountain":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/3146662C-B058-EBA9-3020EA2369ADCC81.jpg","saguaro":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/C8CFB083-A621-98AC-1D209ADD6F75CE6E.jpg","sequoia":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/14B0FC86-DB98-FED5-4605BEDEEB487B7B.jpg","shenandoah":"https://www.nps.gov/common/uploads/banner_image/ner/homepage/BA7E327B-AEF2-3E6C-5C0667C3298DC858.jpg","theodoreroosevelt":"https://www.nps.gov/common/uploads/banner_image/mwr/homepage/2118F52C-1DD8-B71B-0B0713EA8F3E1AEA.jpg","virginislands":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/9F5976B7-D4D2-3A7A-7B1B9359FB8E1FBB.jpg","voyageurs":"https://www.nps.gov/common/uploads/banner_image/mwr/homepage/5DDB3FB1-97AC-9F8B-B1513749B1E2565F.jpg","whitesands":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/A16AAF73-C278-1129-5EB3056BED7BA85C.jpg","windcave":"https://www.nps.gov/common/uploads/banner_image/mwr/homepage/CC25AAB0-1DD8-B71B-0B48DF48A0B8DE84.JPG","wrangell":"https://www.nps.gov/common/uploads/banner_image/akr/homepage/F8805363-1DD8-B71B-0BE59C3D3428BD7B.jpg","yellowstone":"https://www.nps.gov/common/uploads/banner_image/imr/homepage/22D0798C-F552-D488-C5047B379DB6005C.jpg","yosemite":"https://www.nps.gov/common/uploads/banner_image/pwr/homepage/36C683FE-1DD8-B71B-0B6B4AE9C34946B8.jpg","zion":"https://www.nps.gov/common/uploads/structured_data/68BFC1AC-BF96-629F-89D261D78F181C64.jpg","cahokia":"https://cahokiamounds.org/wp-content/uploads/2024/10/Welcome-to-CAHOKIA-MOUNDS-World-Heritage-State-Historic-Site-2.png"};
-
 const SHORT_PARK = {samoa:"American Samoa",greatsmoky:"Great Smoky Mtns",blackcanyon:"Black Canyon",
 guadalupe:"Guadalupe Mtns",gates:"Gates of the Arctic",wrangell:"Wrangell–St. Elias",
 theodoreroosevelt:"Theodore Roosevelt",hawaiivolcanoes:"Hawaiʻi Volcanoes",virginislands:"Virgin Islands"};
@@ -1574,93 +1584,150 @@ function wrap2(text, max){
 }
 function renderFlowchart(){
   if(flowBuilt) return; flowBuilt = true;
-  const DX = 150, DY = 13.8, X0 = 98, Y0 = 34;
-  let leafY = 0; const nodes = [], edges = [], ranges = {};
-  (function layout(node, depth, key){
-    const start = leafY;
+  const W = 1920, H = 1080;
+  const nodes = [], edges = [];
+  const drive = TREE.options[0].next, combo = drive.options[0].next, fly = drive.options[1].next;
+  /* manual signposts: start top-right like the picture */
+  const manual = [
+    {node:TREE, key:"r", x:1640, y:86, root:true},
+    {node:drive, key:"r-0", x:1640, y:212},
+    {node:combo, key:"r-0-0", x:1108, y:545},
+    {node:fly, key:"r-0-1", x:1640, y:330}
+  ];
+  manual.forEach(m => nodes.push({x:m.x, y:m.y, key:m.key, q:m.node.q, root:!!m.root, rot:m.root?-1:jit(m.key,"r",1.4)}));
+  nodes.push({x:1352, y:86, key:"r-1", end:true, rot:-1.5, stateCard:true});
+  /* zone packing for each major branch */
+  const zones = [
+    {node:combo.options[0].next, key:"r-0-0-0", rect:[16,16,760,512], label:"MOUNTAINS + FOREST", fill:"#DCE8D2"},
+    {node:combo.options[1].next, key:"r-0-0-1", rect:[792,16,552,512], label:"MOUNTAINS, NO FOREST", fill:"#F3E2C7"},
+    {node:combo.options[2].next, key:"r-0-0-2", rect:[16,544,552,520], label:"FOREST, NO MOUNTAINS", fill:"#D2E4D8"},
+    {node:combo.options[3].next, key:"r-0-0-3", rect:[584,544,760,520], label:"NEITHER", fill:"#EFE3CE"},
+    {node:fly.options[1].next, key:"r-0-1-1", rect:[1360,392,544,360], label:"ARCTIC & BOAT-ONLY", fill:"#D8E6EF"},
+    {node:fly.options[0].next, key:"r-0-1-0", rect:[1360,768,544,296], label:"TROPICAL", fill:"#F6E3C2"}
+  ];
+  function leafCount(n){ return (n.park||n.end) ? 1 : n.options.reduce((a,o)=>a+leafCount(o.next),0); }
+  function layout(node, key, rect){
+    const [x,y,w,h] = rect;
     if(node.park || node.end){
-      const y = Y0 + leafY++ * DY + jit(key,"y",3.4);
-      const x = X0 + depth * DX + jit(key,"x",15);
-      nodes.push({x, y, key, park: node.park || null, end: !!node.end, rot: jit(key,"r",2.6)});
-      ranges[key] = [start, leafY - 1];
-      return y;
+      nodes.push({x:x+w/2+jit(key,"x",10), y:y+h/2+jit(key,"y",7), key,
+                  park:node.park||null, end:!!node.end, rot:jit(key,"r",2.6)});
+      return {x:x+w/2, y:y+h/2};
     }
-    const ys = node.options.map((o,i) => layout(o.next, depth+1, key+"-"+i));
-    const y = (Math.min(...ys) + Math.max(...ys)) / 2 + (depth ? jit(key,"y",9) : 0);
-    const x = X0 + depth * DX + (depth ? jit(key,"x",13) : 0);
-    nodes.push({x, y, key, q: node.q, root: depth === 0, rot: depth ? jit(key,"r",1.6) : -1});
-    ranges[key] = [start, leafY - 1];
-    node.options.forEach((o,i) => edges.push({x1:x, y1:y, x2:X0+(depth+1)*DX, y2:ys[i], key:key+"-"+i, label:o.label}));
-    return y;
-  })(TREE, 0, "r");
-  const W = 1680, H = 980;
-  const band = (key, label, fill) => {
-    const r = ranges[key]; if(!r) return "";
-    const y1 = Y0 + r[0] * DY - 20, y2 = Y0 + r[1] * DY + 20;
-    return `<rect x="12" y="${y1}" width="${W-24}" height="${y2-y1}" rx="26" fill="${fill}" opacity="0.45"></rect>` +
-           `<text class="fband-label" x="30" y="${y1+20}">${label}</text>`;
-  };
-  const bands = band("r-0-0","DRIVE FROM THE LOWER 48","#DCE8D2") +
-                band("r-0-1-0","TROPICAL — FLY / BOAT IN","#F6E3C2") +
-                band("r-0-1-1","ARCTIC & BOAT-ONLY — FLY / BOAT IN","#D8E6EF");
+    const sx = x + w/2 + jit(key,"x",12), sy = y + 30;
+    nodes.push({x:sx, y:sy, key, q:node.q, rot:jit(key,"r",1.5)});
+    const rest = [x+6, y+52, w-12, h-58];
+    const total = leafCount(node);
+    let offset = 0;
+    const horizontal = rest[2] >= rest[3] * 1.05;
+    node.options.forEach((o,i) => {
+      const frac = leafCount(o.next) / total;
+      const childRect = horizontal
+        ? [rest[0] + offset * rest[2], rest[1], frac * rest[2], rest[3]]
+        : [rest[0], rest[1] + offset * rest[3], rest[2], frac * rest[3]];
+      offset += frac;
+      const c = layout(o.next, key+"-"+i, childRect);
+      edges.push({x1:sx, y1:sy+18, x2:c.x, y2:c.y-30, key:key+"-"+i, label:o.label});
+    });
+    return {x:sx, y:sy};
+  }
+  const zoneRoots = zones.map(z => layout(z.node, z.key, z.rect));
+  /* manual trails */
+  edges.push({x1:1640, y1:128, x2:1640, y2:186, key:"r-0", label:"Yes"});
+  edges.push({x1:1512, y1:86, x2:1446, y2:86, key:"r-1", label:"No"});
+  edges.push({x1:1580, y1:232, x2:1180, y2:525, key:"r-0-0", label:"Yes — drive"});
+  edges.push({x1:1640, y1:238, x2:1640, y2:304, key:"r-0-1", label:"No — fly/boat"});
+  combo.options.forEach((o,i) => edges.push({x1:1108, y1:545, x2:zoneRoots[i].x, y2:zoneRoots[i].y, key:"r-0-0-"+i, label:o.label}));
+  edges.push({x1:1640, y1:352, x2:zoneRoots[4].x, y2:zoneRoots[4].y, key:"r-0-1-1", label:"No"});
+  edges.push({x1:1580, y1:352, x2:zoneRoots[5].x, y2:zoneRoots[5].y, key:"r-0-1-0", label:"Yes"});
+  const bands = zones.map(z =>
+    `<rect x="${z.rect[0]}" y="${z.rect[1]}" width="${z.rect[2]}" height="${z.rect[3]}" rx="26" fill="${z.fill}" opacity="0.55"></rect>` +
+    `<text class="fband-label" x="${z.rect[0]+22}" y="${z.rect[1]+26}">${z.label}</text>`).join("");
   const edgeSvg = edges.map(e => {
     const mx = (e.x1 + e.x2) / 2, my = (e.y1 + e.y2) / 2;
-    const wob = jit(e.key,"w",16), bw = Math.max(28, e.label.length * 5 + 12);
-    return `<path class="fedge" data-k="${e.key}" d="M${e.x1+62} ${e.y1} C ${mx-18} ${e.y1+wob}, ${mx+18} ${e.y2-wob}, ${e.x2-70} ${e.y2}"></path>` +
+    const wob = jit(e.key,"w",22), bw = Math.max(32, e.label.length * 5.6 + 14);
+    return `<path class="fedge" data-k="${e.key}" d="M${e.x1} ${e.y1} C ${mx+wob} ${e.y1+34}, ${mx-wob} ${e.y2-34}, ${e.x2} ${e.y2}"></path>` +
       `<g data-k="${e.key}" transform="rotate(${jit(e.key,"r",4).toFixed(1)} ${mx} ${my})">` +
-      `<rect class="fbadge${e.label==="No"?" no":""}" data-k="${e.key}" x="${mx-bw/2}" y="${my-8}" width="${bw}" height="16" rx="8"></rect>` +
-      `<text class="fbadge-t" x="${mx}" y="${my+3}">${esc(e.label.toUpperCase())}</text></g>`;
+      `<rect class="fbadge${e.label.startsWith("No")?" no":""}" data-k="${e.key}" x="${mx-bw/2}" y="${my-9}" width="${bw}" height="18" rx="9"></rect>` +
+      `<text class="fbadge-t" data-k="${e.key}" data-label="${esc(e.label.toUpperCase())}" x="${mx}" y="${my+3.5}">${esc(e.label.toUpperCase())}</text></g>`;
   }).join("");
   const nodeSvg = nodes.map(n => {
     if(n.park){
       const name = SHORT_PARK[n.park] || PARKS[n.park][0];
-      const lines = wrap2(name, 17);
-      const img = PARK_IMG[n.park] ? PARK_IMG[n.park] + (PARK_IMG[n.park].includes("nps.gov") ? "?width=240" : "") : "";
+      const lines = wrap2(name, 19);
+      const img = PARK_IMG[n.park] ? PARK_IMG[n.park] + (PARK_IMG[n.park].includes("nps.gov") ? "?width=320" : "") : "";
       return `<g class="fpark" data-k="${n.key}" data-park="${n.park}" data-x="${n.x}" data-y="${n.y}" transform="rotate(${n.rot.toFixed(1)} ${n.x} ${n.y})">` +
-        `<rect class="fpark-card" x="${n.x-76}" y="${n.y-13}" width="152" height="26" rx="6"></rect>` +
-        (img ? `<image href="${img}" x="${n.x-74}" y="${n.y-11}" width="50" height="22" preserveAspectRatio="xMidYMid slice"></image>` : "") +
-        lines.map((l,i)=>`<text class="fpark-t" x="${n.x-19}" y="${n.y+(lines.length>1?-1:3.5)+i*10}">${esc(l)}</text>`).join("") +
+        `<rect class="fpark-card" x="${n.x-66}" y="${n.y-30}" width="132" height="60" rx="8"></rect>` +
+        (img ? `<image href="${img}" x="${n.x-63}" y="${n.y-27}" width="126" height="38" preserveAspectRatio="xMidYMid slice"></image>` : "") +
+        lines.map((l,i)=>`<text class="fpark-t" x="${n.x}" y="${n.y+21+(lines.length>1?(i-0.5)*11:0)}" text-anchor="middle">${esc(l)}</text>`).join("") +
         `</g>`;
     }
     if(n.end) return `<g data-k="${n.key}" transform="rotate(${n.rot.toFixed(1)} ${n.x} ${n.y})">` +
-      `<rect class="fstate-card" x="${n.x-76}" y="${n.y-13}" width="152" height="26" rx="6"></rect>` +
-      `<text class="fstate-t" x="${n.x}" y="${n.y+4}">State / local parks</text></g>`;
+      `<rect class="fstate-card" x="${n.x-92}" y="${n.y-24}" width="184" height="48" rx="9"></rect>` +
+      `<text class="fstate-t" x="${n.x}" y="${n.y-1}">That's OK — lots of state</text>` +
+      `<text class="fstate-t" x="${n.x}" y="${n.y+15}">and local parks to choose from</text></g>`;
     const label = SHORT_Q[n.q] || n.q;
     if(n.root){
       const lines = wrap2(label, 22);
       return `<g data-k="${n.key}" transform="rotate(${n.rot} ${n.x} ${n.y})">` +
-        `<rect class="fstart" data-k="${n.key}" x="${n.x-88}" y="${n.y-34}" width="176" height="68" rx="15"></rect>` +
-        lines.map((l,i)=>`<text class="fq-big" x="${n.x}" y="${n.y-6+i*20}">${esc(l)}</text>`).join("") + `</g>`;
+        `<rect class="fstart" data-k="${n.key}" x="${n.x-128}" y="${n.y-44}" width="256" height="88" rx="17"></rect>` +
+        lines.map((l,i)=>`<text class="fq-big" x="${n.x}" y="${n.y-8+i*23}">${esc(l)}</text>`).join("") + `</g>`;
     }
-    const lines = wrap2(label, 23);
+    const lines = wrap2(label, 25);
     return `<g data-k="${n.key}" transform="rotate(${n.rot.toFixed(1)} ${n.x} ${n.y})">` +
-      `<rect class="fsign" data-k="${n.key}" x="${n.x-67}" y="${n.y-16}" width="134" height="32" rx="10"></rect>` +
-      lines.map((l,i)=>`<text class="fq" x="${n.x}" y="${n.y+(lines.length>1?-1.5:3.5)+i*12}">${esc(l)}</text>`).join("") + `</g>`;
+      `<rect class="fsign" data-k="${n.key}" x="${n.x-78}" y="${n.y-19}" width="156" height="38" rx="11"></rect>` +
+      lines.map((l,i)=>`<text class="fq" x="${n.x}" y="${n.y+(lines.length>1?-2:4)+i*14}">${esc(l)}</text>`).join("") + `</g>`;
   }).join("");
+  const credit = `<g><rect x="26" y="${H-58}" width="330" height="44" rx="8" fill="#5B3A26"></rect>` +
+    `<text class="fcredit" x="42" y="${H-36}" fill="#FFF8E7">VERSION 1.0 · 2026.12</text>` +
+    `<text class="fcredit" x="42" y="${H-18}" fill="#FFF8E7">ARRANGED BY LÄHUSA · u/Laiheuhsa</text></g>`;
   const wrap = $("#flow-wrap");
-  wrap.innerHTML = `<svg id="flow-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="National Park decision flowchart poster, recreated like the original picture">${bands}${edgeSvg}${nodeSvg}</svg>`;
+  wrap.innerHTML = `<svg id="flow-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="National Park decision flowchart poster, recreated like the original picture">${bands}${edgeSvg}${nodeSvg}${credit}</svg>`;
   const svg = $("#flow-svg");
   function applyZoom(){
     if(flowScale === null){ svg.style.width = "100%"; svg.style.height = "auto"; }
     else { svg.style.width = (W * flowScale) + "px"; svg.style.height = (H * flowScale) + "px"; }
   }
   applyZoom();
-  $("#flow-zoom-in").onclick = () => { flowScale = Math.min(2.2, (flowScale || wrap.clientWidth / W) * 1.3); applyZoom(); };
+  $("#flow-zoom-in").onclick = () => { flowScale = Math.min(2.4, (flowScale || wrap.clientWidth / W) * 1.3); applyZoom(); };
   $("#flow-zoom-out").onclick = () => { flowScale = Math.max(0.2, (flowScale || wrap.clientWidth / W) / 1.3); applyZoom(); };
   $("#flow-fit").onclick = () => { flowScale = null; applyZoom(); wrap.scrollTo(0,0); };
+  $("#flow-start").onclick = () => {
+    if(flowScale === null) flowScale = Math.max(0.85, wrap.clientWidth / W * 1.7);
+    applyZoom();
+    wrap.scrollTo({left: 1640 * flowScale - wrap.clientWidth/2, top: 0, behavior:"smooth"});
+  };
+  /* drag to pan when zoomed */
+  let drag = null;
+  wrap.addEventListener("pointerdown", e => { drag = {x:e.clientX, y:e.clientY, l:wrap.scrollLeft, t:wrap.scrollTop}; });
+  wrap.addEventListener("pointermove", e => {
+    if(!drag) return;
+    wrap.scrollLeft = drag.l - (e.clientX - drag.x);
+    wrap.scrollTop = drag.t - (e.clientY - drag.y);
+  });
+  ["pointerup","pointercancel","pointerleave"].forEach(ev => wrap.addEventListener(ev, () => drag = null));
   $("#flow-parks").innerHTML = Object.keys(PARKS).sort((a,b)=>PARKS[a][0].localeCompare(PARKS[b][0]))
     .map(id=>`<option value="${esc(PARKS[id][0])}">`).join("");
   function highlight(parkId, key, scroll){
     wrap.querySelectorAll(".hl").forEach(el => el.classList.remove("hl"));
+    wrap.querySelectorAll(".fbadge-t").forEach(el => el.textContent = el.dataset.label);
+    const trail = [];
     wrap.querySelectorAll("[data-k]").forEach(el => {
       const k = el.dataset.k;
-      if(key === k || key.startsWith(k + "-")) el.classList.add("hl");
+      if(key === k || key.startsWith(k + "-")){ el.classList.add("hl"); if(el.classList.contains("fbadge-t")) trail.push(el); }
     });
+    trail.sort((a,b) => a.dataset.k.split("-").length - b.dataset.k.split("-").length)
+         .forEach((el,i) => el.textContent = (i+1) + " · " + el.dataset.label);
     const steps = pathTo(parkId) || [];
-    $("#flow-path").innerHTML =
-      `<strong>Path to ${esc(PARKS[parkId][0])}${PARKS[parkId][2] ? " National Park" : ""}:</strong>` +
+    const img = PARK_IMG[parkId] ? PARK_IMG[parkId] + (PARK_IMG[parkId].includes("nps.gov") ? "?width=640" : "") : "";
+    const panel = $("#flow-path");
+    panel.classList.remove("hidden");
+    panel.innerHTML =
+      `<button class="flow-close" id="flow-close" aria-label="Close path">×</button>` +
+      (img ? `<img src="${img}" alt="${esc(PARKS[parkId][0])}">` : "") +
+      `<strong>Path to ${esc(PARKS[parkId][0])}${PARKS[parkId][2] ? " National Park" : ""}</strong>` +
       stepsHTML(steps, false) +
       `<button class="btn primary" id="flow-open" style="margin-top:8px">Open ${esc(PARKS[parkId][0])} result</button>`;
+    $("#flow-close").onclick = () => panel.classList.add("hidden");
     $("#flow-open").onclick = () => { path = steps; current = {park: parkId}; showPlay(); render(); };
     if(scroll && flowScale !== null){
       const g = wrap.querySelector(`.fpark[data-park="${parkId}"]`);

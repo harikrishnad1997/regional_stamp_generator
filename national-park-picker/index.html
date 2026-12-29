@@ -80,6 +80,20 @@ footer{margin-top:26px;font-size:14px;color:var(--muted)}
 footer p{margin:6px 0}
 .hidden{display:none}
 .toast{font-size:14px;font-weight:700;color:var(--green);align-self:center}
+.steps{list-style:none;margin:10px 0 4px;padding:0;counter-reset:step}
+.steps li{counter-increment:step;margin:0 0 8px}
+.step{width:100%;text-align:left;font:inherit;cursor:pointer;border:1px solid var(--line);
+  background:var(--green-soft);color:var(--text);border-radius:10px;padding:9px 13px 9px 44px;position:relative}
+.step::before{content:counter(step);position:absolute;left:11px;top:9px;width:22px;height:22px;
+  border-radius:50%;background:var(--green);color:#fff;font-weight:700;font-size:13px;
+  display:flex;align-items:center;justify-content:center}
+.step:hover{border-color:var(--green)}
+.step .q{display:block;font-size:14px;color:var(--muted)}
+.step .a{display:block;font-weight:700}
+.park{flex-wrap:wrap}
+.park details{flex-basis:100%}
+.park summary{cursor:pointer;font-weight:700;color:var(--green);font-size:14.5px}
+.park .steps .step{cursor:default;background:var(--card)}
 </style>
 </head>
 <body>
@@ -349,6 +363,14 @@ function chipsHTML(){
     path.map((p,i)=>`<button class="chip" data-jump="${i}" title="Back to: ${esc(p.node.q)}">${esc(p.label)}</button>`).join("") +
     `</div>`;
 }
+function stepsHTML(steps, clickable=true){
+  if(!steps.length) return "";
+  return `<ol class="steps">` + steps.map((p,i)=>`
+    <li><button class="step" ${clickable?`data-jump="${i}" title="Back to this question"`:"disabled"}>
+      <span class="q">${esc(p.node.q)}</span>
+      <span class="a">→ ${esc(p.label)}</span>
+    </button></li>`).join("") + `</ol>`;
+}
 function controlsHTML(){
   return `<div class="controls">
     <button class="btn" id="back" ${path.length?"":"disabled"}>← Back</button>
@@ -406,8 +428,8 @@ function renderResult(id){
       <p>${esc(blurb)}</p>
     </div>
     ${code?"":`<p class="note">Not a designated national park — the flowchart includes it anyway, and honestly, it has earned its place on the chart.</p>`}
-    <p style="margin:14px 0 4px"><strong>How you got here:</strong></p>
-    ${chipsHTML()}
+    <p style="margin:14px 0 4px"><strong>Path to get this park</strong> <span style="color:var(--muted)">(tap a step to go back to that question)</span></p>
+    ${stepsHTML(path)}
     <div class="controls">
       <a class="btn primary" href="${link}" target="_blank" rel="noopener">${linkLabel} ↗</a>
       <a class="btn" href="../" target="_blank" rel="noopener">Make its passport stamp</a>
@@ -436,7 +458,8 @@ function renderStateLocal(){
       <h2>That's OK!</h2>
       <p>There are lots of state and local parks to choose from.</p>
     </div>
-    ${chipsHTML()}${controlsHTML()}`;
+    <p style="margin:14px 0 4px"><strong>Path to get here:</strong></p>
+    ${stepsHTML(path)}${controlsHTML()}`;
   wireCommon();
 }
 
@@ -452,6 +475,7 @@ function renderExplore(){
     .map(id => `<div class="park">
         <button class="name" data-park="${id}"><b>${esc(PARKS[id][0])}</b><span>${esc(PARKS[id][1])}${PARKS[id][2]?"":" · not a designated NP"}</span></button>
         <label><input type="checkbox" data-been="${id}" ${visited.has(id)?"checked":""}> Been</label>
+        <details><summary>Path to get it</summary>${stepsHTML(pathTo(id) || [], false)}</details>
       </div>`).join("") || `<p>No parks match that search.</p>`;
   $("#park-grid").querySelectorAll("[data-park]").forEach(b => b.onclick = () => {
     path = pathTo(b.dataset.park) || [];

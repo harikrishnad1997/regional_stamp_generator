@@ -460,6 +460,18 @@
 #picker-view footer p {margin:6px 0}
 #picker-view .hidden {display:none}
 #picker-view .toast {font-size:14px;font-weight:700;color:var(--green);align-self:center}
+#picker-view .flow-wrap {overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:14px;max-height:75vh}
+#picker-view .flow-wrap svg {display:block}
+#picker-view .fedge {fill:none;stroke:var(--line);stroke-width:1.6}
+#picker-view .fedge.hl {stroke:var(--accent);stroke-width:3.2}
+#picker-view .fnode {fill:var(--green)}
+#picker-view .fnode.hl {fill:var(--accent)}
+#picker-view .fq {font-size:11.5px;font-weight:700;fill:var(--muted)}
+#picker-view .fq.hl {fill:var(--accent)}
+#picker-view .fpark {font-size:13.5px;font-weight:700;fill:var(--text);cursor:pointer}
+#picker-view .fpark:hover {fill:var(--green);text-decoration:underline}
+#picker-view .fpark.hl {fill:var(--accent)}
+#picker-view .fstate {font-size:13px;font-style:italic;fill:var(--muted)}
 #picker-view .steps {list-style:none;margin:10px 0 4px;padding:0;counter-reset:step}
 #picker-view .steps li {counter-increment:step;margin:0 0 8px}
 #picker-view .step {width:100%;text-align:left;font:inherit;cursor:pointer;border:1px solid var(--line);
@@ -1023,6 +1035,7 @@
   <div class="tabs" role="tablist">
     <button class="tab" id="tab-play" role="tab" aria-selected="true">Play the flowchart</button>
     <button class="tab" id="tab-explore" role="tab" aria-selected="false">Explore all 65 endpoints</button>
+    <button class="tab" id="tab-flow" role="tab" aria-selected="false">Flowchart</button>
     <button class="tab" id="surprise">Surprise me</button>
   </div>
 
@@ -1033,6 +1046,13 @@
     <span id="visited-count"></span></div>
     <input class="search" id="search" type="search" placeholder="Search parks or states…" aria-label="Search parks or states">
     <div class="grid" id="park-grid"></div>
+  </section>
+
+  <section class="panel hidden" id="flow-panel">
+    <div class="meta"><span>The whole flowchart, recreated. Hover or tap a park to light up its path.</span>
+    <span>Scroll sideways / pinch to explore</span></div>
+    <div id="flow-path" class="note">Pick a park on the chart and its full question → answer path will show here.</div>
+    <div class="flow-wrap" id="flow-wrap"></div>
   </section>
 
   <footer>
@@ -1418,16 +1438,29 @@ function renderExplore(){
 function showPlay(){
   $("#play-panel").classList.remove("hidden");
   $("#explore-panel").classList.add("hidden");
+  $("#flow-panel").classList.add("hidden");
   $("#tab-play").setAttribute("aria-selected","true");
   $("#tab-explore").setAttribute("aria-selected","false");
+  $("#tab-flow").setAttribute("aria-selected","false");
 }
 $("#tab-play").onclick = showPlay;
 $("#tab-explore").onclick = () => {
   $("#play-panel").classList.add("hidden");
   $("#explore-panel").classList.remove("hidden");
+  $("#flow-panel").classList.add("hidden");
   $("#tab-play").setAttribute("aria-selected","false");
   $("#tab-explore").setAttribute("aria-selected","true");
+  $("#tab-flow").setAttribute("aria-selected","false");
   renderExplore();
+};
+$("#tab-flow").onclick = () => {
+  $("#play-panel").classList.add("hidden");
+  $("#explore-panel").classList.add("hidden");
+  $("#flow-panel").classList.remove("hidden");
+  $("#tab-play").setAttribute("aria-selected","false");
+  $("#tab-explore").setAttribute("aria-selected","false");
+  $("#tab-flow").setAttribute("aria-selected","true");
+  renderFlowchart();
 };
 $("#search").oninput = renderExplore;
 $("#surprise").onclick = () => {
@@ -1446,6 +1479,113 @@ document.addEventListener("keydown", e => {
 document.querySelectorAll('a[href]:not([href^="#"])').forEach(a => {
   a.target = "_blank"; a.rel = "noopener";
 });
+
+/* Recreated flowchart: hover/tap a park to highlight + read its path */
+const SHORT_Q = {
+"Do you want to visit a National Park?":"Visit a National Park?",
+"Do you want to drive there from the Lower 48?":"Drive from Lower 48?",
+"Which mountain–forest combo do you want?":"Mountain–forest combo?",
+"Do you want pine or broadleaf forest?":"Pine or broadleaf?",
+"Do you want a long or short visit?":"Long or short visit?",
+"Do you want it to be more or less accessible?":"More/less accessible?",
+"Do you want glaciers?":"Glaciers?",
+"Do you want rainforest?":"Rainforest?",
+"Do you want a road across the top?":"Road across the top?",
+"Do you want to feel like you might drive off a cliff?":"Drive off a cliff?",
+"Do you want active volcanism?":"Active volcanism?",
+"Do you want it to be more or less famous?":"More/less famous?",
+"Do you want a special type of forest?":"Special forest?",
+"Do you want it to be big or (extra) ancient?":"Big or ancient?",
+"Do you want to focus on trees or mountains?":"Trees or mountains?",
+"Do you want desert?":"Desert?",
+"Do you want stagecoaches or hoodoos?":"Stagecoaches/hoodoos?",
+"Do you want a canyon?":"Canyon?",
+"Do you want a river?":"River?",
+"Where are the mountains?":"Mountains where?",
+"Do you want to focus on sand?":"Focus on sand?",
+"Do you want white or brown sand?":"White/brown sand?",
+"Do you want more canyons or rock formations?":"Canyons or rock?",
+"Do you want them to be more or less barren?":"More/less barren?",
+"Do you want them to be more vertical or horizontal?":"Vertical/horizontal?",
+"Do you prefer stripes or curves?":"Stripes or curves?",
+"Do you want pinnacles or hoodoos?":"Pinnacles/hoodoos?",
+"Do you want it to be big or swampy?":"Big or swampy?",
+"Do you want it to be coastal?":"Coastal?",
+"Do you want a lake or an ocean?":"Lake or ocean?",
+"Do you prefer hot springs or history?":"Hot springs/history?",
+"Do you want caves?":"Caves?",
+"How do you want your caves?":"Caves how?",
+"Do you want to focus on buildings?":"Focus on buildings?",
+"Do you want them to be ancient or modern?":"Ancient or modern?",
+"Do you want them to be standing or gone?":"Standing or gone?",
+"Do you want dead trees or not trees?":"Dead trees or not?",
+"Do you prefer plains or desert?":"Plains or desert?",
+"Do you want cactus or yucca?":"Cactus or yucca?",
+"Do you want something tropical?":"Tropical?",
+"Do you want volcanoes?":"Volcanoes?",
+"Are these volcanoes active or dormant?":"Active or dormant?",
+"Do you want forts and shipwrecks?":"Forts/shipwrecks?",
+"Do you want beaches?":"Beaches?",
+"Mountains or reefs?":"Mountains or reefs?",
+"Do you want something arctic?":"Arctic?",
+"How tall do you want your mountains?":"Mountain height?",
+"Do you want brown bears?":"Brown bears?",
+"Do you want fjords?":"Fjords?",
+"Do you want it to be reachable by car?":"Reachable by car?",
+"Do you want easier wildlife viewing?":"Easier wildlife?",
+"Do you want forests?":"Forests?",
+"Do you like multi-day hikes?":"Multi-day hikes?"
+};
+let flowBuilt = false;
+function renderFlowchart(){
+  if(flowBuilt) return; flowBuilt = true;
+  const DX = 185, DY = 24, X0 = 16, Y0 = 26;
+  let leafY = 0; const nodes = [], edges = [];
+  (function layout(node, depth, key){
+    const x = X0 + depth * DX;
+    if(node.park || node.end){
+      const y = Y0 + leafY++ * DY;
+      nodes.push({x, y, key, park: node.park || null, end: !!node.end});
+      return y;
+    }
+    const ys = node.options.map((o,i) => layout(o.next, depth+1, key+"-"+i));
+    const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+    nodes.push({x, y, key, q: node.q});
+    node.options.forEach((o,i) => edges.push({x1:x, y1:y, x2:x+DX, y2:ys[i], key:key+"-"+i, label:o.label}));
+    return y;
+  })(TREE, 0, "r");
+  const W = X0 + 10 * DX + 260, H = Y0 + leafY * DY + 16;
+  const edgeSvg = edges.map(e => {
+    const mx = (e.x1 + e.x2) / 2;
+    return `<path class="fedge" data-k="${e.key}" d="M${e.x1} ${e.y1} C ${mx} ${e.y1}, ${mx} ${e.y2}, ${e.x2} ${e.y2}"><title>${esc(e.label)}</title></path>`;
+  }).join("");
+  const nodeSvg = nodes.map(n => {
+    if(n.park) return `<text class="fpark" data-k="${n.key}" data-park="${n.park}" x="${n.x+8}" y="${n.y+4}">${esc(PARKS[n.park][0])}</text>`;
+    if(n.end) return `<text class="fstate" data-k="${n.key}" x="${n.x+8}" y="${n.y+4}">State / local parks</text>`;
+    return `<circle class="fnode" data-k="${n.key}" cx="${n.x}" cy="${n.y}" r="4"></circle>` +
+           `<text class="fq" data-k="${n.key}" x="${n.x+8}" y="${n.y-7}">${esc(SHORT_Q[n.q] || n.q)}</text>`;
+  }).join("");
+  $("#flow-wrap").innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="National Park decision flowchart">${edgeSvg}${nodeSvg}</svg>`;
+  const wrap = $("#flow-wrap");
+  function highlight(parkId, key){
+    wrap.querySelectorAll(".hl").forEach(el => el.classList.remove("hl"));
+    wrap.querySelectorAll("[data-k]").forEach(el => {
+      const k = el.dataset.k;
+      if(key === k || key.startsWith(k + "-")) el.classList.add("hl");
+    });
+    const steps = pathTo(parkId) || [];
+    $("#flow-path").innerHTML =
+      `<strong>Path to ${esc(PARKS[parkId][0])}${PARKS[parkId][2] ? " National Park" : ""}:</strong>` +
+      stepsHTML(steps, false) +
+      `<button class="btn primary" id="flow-open" style="margin-top:8px">Open ${esc(PARKS[parkId][0])} result</button>`;
+    $("#flow-open").onclick = () => { path = steps; current = {park: parkId}; showPlay(); render(); };
+  }
+  wrap.querySelectorAll(".fpark").forEach(t => {
+    t.addEventListener("mouseenter", () => highlight(t.dataset.park, t.dataset.k));
+    t.addEventListener("click", () => highlight(t.dataset.park, t.dataset.k));
+  });
+}
+
 render(); renderExplore();
 
 </script>

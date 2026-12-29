@@ -4,6 +4,14 @@ A web-based application designed to create high-resolution, full-color custom ph
 
 ---
 
+## 🧭 National Park Picker
+
+[`national-park-picker/`](national-park-picker/) is an interactive version of the **“US National Park Decision Flowchart” by [u/Laiheuhsa on r/nationalparks](https://www.reddit.com/r/nationalparks/s/jQN4cPgoAt)** (chart signed “arranged by Lähusa”, Version 1.0, 2026.12). Answer a few questions — tropical or arctic, pine or broadleaf, stripes or curves — and land on one of the 64 designated national parks (plus Cahokia Mounds, the chart's beloved impostor). Includes an explore mode with a visited checklist. All credit for the flowchart's questions and routing goes to u/Laiheuhsa.
+
+Live: https://harikrishnad1997.github.io/regional_stamp_generator/national-park-picker/
+
+---
+
 ## 🌟 Key Features
 
 - 📸 **Photo Upload & Framing Controls**

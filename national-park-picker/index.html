@@ -1,0 +1,499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>National Park Picker — Do you want to visit a National Park?</title>
+<meta name="description" content="An interactive version of u/Laiheuhsa's US National Park Decision Flowchart from r/nationalparks. Answer a few questions and land on one of the 64 national parks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#ECEDE6;--card:#FFFDF6;--text:#26201A;--muted:#675E54;--line:#D3D0C4;
+  --brown:#5B3A26;--brown-dark:#3E2716;--green:#1E5B3A;--green-soft:#E4EFE4;
+  --cream:#F3E5C8;--accent:#B4551F;--focus:#1E5B3A;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#17130F;--card:#231C16;--text:#F1EBE0;--muted:#AAA090;--line:#3B3229;
+  --green:#3A8A5C;--green-soft:#22392A;--cream:#3A2E1E;--focus:#7CC79A;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);
+  font:400 17px/1.5 "Source Sans 3","Segoe UI",system-ui,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:14px 14px 48px}
+a{color:var(--green)}
+.sign{background:var(--brown);color:#fff;border-radius:8px;padding:20px 22px;
+  display:flex;gap:16px;align-items:center;margin-bottom:12px;
+  box-shadow:inset 0 0 0 4px var(--brown),inset 0 0 0 6px rgba(255,255,255,.9)}
+.sign svg{width:46px;height:46px;flex:none}
+.sign h1{margin:0;font:700 36px/1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.02em}
+.sign p{margin:5px 0 0;font-size:15px;line-height:1.4;opacity:.95}
+.sign a{color:#FFD9A8;font-weight:700}
+.credit{font-size:14.5px;color:var(--muted);margin:0 2px 14px}
+.credit a{font-weight:700}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{font:inherit;font-weight:700;padding:9px 16px;border-radius:999px;cursor:pointer;
+  border:2px solid var(--green);background:transparent;color:var(--green)}
+.tab[aria-selected="true"]{background:var(--green);color:#fff}
+.tab:focus-visible,.opt:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+.meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  font-size:14px;color:var(--muted);font-weight:600;margin-bottom:6px}
+h2.q{font:700 34px/1.12 "Barlow Condensed","Arial Narrow",sans-serif;margin:4px 0 18px;letter-spacing:.01em}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opts.n1{grid-template-columns:1fr}
+@media(max-width:560px){.opts{grid-template-columns:1fr}.sign h1{font-size:30px}h2.q{font-size:29px}}
+.opt{text-align:left;font:inherit;cursor:pointer;border-radius:12px;padding:16px 18px;
+  border:2px solid var(--line);background:var(--cream);color:var(--text);
+  transition:transform .08s ease,border-color .08s ease}
+.opt:hover{border-color:var(--green);transform:translateY(-1px)}
+.opt .lab{display:block;font:700 24px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.02em}
+.opt .sub{display:block;font-size:14px;color:var(--muted);margin-top:3px}
+.opt .key{display:inline-block;font-size:12px;font-weight:700;color:var(--muted);
+  border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-bottom:7px;background:var(--card)}
+.path{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 0}
+.chip{font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;border-radius:999px;
+  border:1px solid var(--line);background:var(--green-soft);color:var(--text);padding:4px 11px}
+.chip:hover{border-color:var(--green)}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.btn{font:inherit;font-weight:700;cursor:pointer;border-radius:10px;padding:10px 18px;
+  border:2px solid var(--green);background:transparent;color:var(--green);text-decoration:none;display:inline-block}
+.btn.primary{background:var(--green);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.result-hero{border-radius:12px;padding:26px 22px;color:#fff;margin-bottom:16px;
+  background:linear-gradient(135deg,#1E5B3A,#5B3A26)}
+.result-hero .where{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:13px;opacity:.9}
+.result-hero h2{font:700 46px/1.02 "Barlow Condensed","Arial Narrow",sans-serif;margin:4px 0 6px}
+.result-hero p{margin:0;max-width:56ch}
+.note{background:var(--cream);border:1px solid var(--line);border-radius:10px;padding:12px 16px;font-size:15px}
+.search{width:100%;font:inherit;padding:12px 16px;border-radius:10px;
+  border:2px solid var(--line);background:var(--card);color:var(--text);margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.park{border:1px solid var(--line);border-radius:12px;padding:13px 15px;background:var(--card);
+  display:flex;gap:10px;align-items:flex-start}
+.park button.name{font:inherit;text-align:left;background:none;border:none;cursor:pointer;color:var(--text);padding:0;flex:1}
+.park .name b{font:700 21px/1.1 "Barlow Condensed","Arial Narrow",sans-serif;letter-spacing:.02em;display:block}
+.park .name span{font-size:13.5px;color:var(--muted)}
+.park label{font-size:13px;color:var(--muted);display:flex;gap:5px;align-items:center;cursor:pointer;white-space:nowrap;padding-top:3px}
+footer{margin-top:26px;font-size:14px;color:var(--muted)}
+footer p{margin:6px 0}
+.hidden{display:none}
+.toast{font-size:14px;font-weight:700;color:var(--green);align-self:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="sign">
+    <svg viewBox="-1 -1 2 2" aria-hidden="true">
+      <path fill="#fff" d="M0 -1 C0.3 -0.7 0.85 -0.5 0.85 0.15 C0.85 0.6 0.4 0.85 0 1 C-0.4 0.85 -0.85 0.6 -0.85 0.15 C-0.85 -0.5 -0.3 -0.7 0 -1 Z"/>
+      <path fill="#5B3A26" d="M0 -0.55 L0.3 0.15 L-0.3 0.15Z M-0.05 0.15 h0.1 v0.3 h-0.1Z"/>
+    </svg>
+    <div>
+      <h1>National Park Picker</h1>
+      <p>Do you want to visit a National Park? Answer a few questions and land on one of the 64.</p>
+    </div>
+  </header>
+
+  <p class="credit">Interactive version of the <a href="https://www.reddit.com/r/nationalparks/s/jQN4cPgoAt" target="_blank" rel="noopener">“US National Park Decision Flowchart” by u/Laiheuhsa on r/nationalparks</a> (chart signed “arranged by Lähusa”, Version 1.0, 2026.12). All credit for the questions and routing goes to them.</p>
+
+  <div class="tabs" role="tablist">
+    <button class="tab" id="tab-play" role="tab" aria-selected="true">Play the flowchart</button>
+    <button class="tab" id="tab-explore" role="tab" aria-selected="false">Explore all 65 endpoints</button>
+    <button class="tab" id="surprise">Surprise me</button>
+  </div>
+
+  <main class="panel" id="play-panel" aria-live="polite"></main>
+
+  <section class="panel hidden" id="explore-panel">
+    <div class="meta"><span>Every endpoint on the chart — tap a park to see the answers that lead to it.</span>
+    <span id="visited-count"></span></div>
+    <input class="search" id="search" type="search" placeholder="Search parks or states…" aria-label="Search parks or states">
+    <div class="grid" id="park-grid"></div>
+  </section>
+
+  <footer>
+    <p><strong>Credit:</strong> Original flowchart by <a href="https://www.reddit.com/r/nationalparks/s/jQN4cPgoAt" target="_blank" rel="noopener">u/Laiheuhsa on r/nationalparks</a>. This page is an interactive adaptation; two labels hidden under the Reddit logo in the screenshot were reconstructed (beaches, then mountains-or-reefs).</p>
+    <p>64 designated national parks + 1 beloved impostor: the chart also routes to Cahokia Mounds, an Illinois state historic site and UNESCO World Heritage Site — not a designated national park.</p>
+    <p>Companion tool: <a href="../" target="_blank" rel="noopener">Passport Stamp Maker</a> — make a regional stamp for the park you pick.</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* Parks: id -> [name, state/territory, NPS park code (null = not NPS), one-liner] */
+const PARKS = {
+acadia:["Acadia","Maine","acad","Granite peaks and rocky Atlantic shoreline on Mount Desert Island."],
+samoa:["National Park of American Samoa","American Samoa","npsa","Rainforest, reef, and Samoan village life across three islands."],
+arches:["Arches","Utah","arch","More than 2,000 natural stone arches in red-rock country."],
+badlands:["Badlands","South Dakota","badl","Striped buttes and pinnacles eroded into a stark moonscape."],
+bigbend:["Big Bend","Texas","bibe","A vast desert bend of the Rio Grande, far from everything."],
+biscayne:["Biscayne","Florida","bisc","A mostly-underwater park of coral reefs and mangrove keys."],
+blackcanyon:["Black Canyon of the Gunnison","Colorado","blca","A narrow, steep-walled gorge carved by the Gunnison River."],
+bryce:["Bryce Canyon","Utah","brca","Amphitheaters of orange hoodoos under huge night skies."],
+canyonlands:["Canyonlands","Utah","cany","A maze of canyons cut by the Colorado and Green rivers."],
+capitolreef:["Capitol Reef","Utah","care","The Waterpocket Fold — cliffs, domes, and orchards in Fruita."],
+carlsbad:["Carlsbad Caverns","New Mexico","cave","One of the largest cave chambers in North America."],
+channelislands:["Channel Islands","California","chis","Five wild islands off the Southern California coast, reached by boat."],
+chiricahua:["Chiricahua","Arizona","chir","Balancing-rock hoodoos in the sky islands — the 64th national park, designated October 2026."],
+congaree:["Congaree","South Carolina","cong","Old-growth bottomland hardwood forest and champion trees."],
+craterlake:["Crater Lake","Oregon","crla","The deepest lake in the U.S., filling a collapsed volcano."],
+cuyahoga:["Cuyahoga Valley","Ohio","cuva","Waterfalls, the Towpath Trail, and a scenic railroad between Cleveland and Akron."],
+deathvalley:["Death Valley","California & Nevada","deva","The hottest, driest, lowest national park — dunes, salt flats, and badlands."],
+denali:["Denali","Alaska","dena","North America's tallest peak, with one road and big wildlife."],
+drytortugas:["Dry Tortugas","Florida","drto","Fort Jefferson and shipwrecks on a remote reef, 70 miles from Key West."],
+everglades:["Everglades","Florida","ever","A slow river of grass full of alligators and wading birds."],
+gates:["Gates of the Arctic","Alaska","gaar","No roads, no trails — pure Brooks Range wilderness."],
+gatewayarch:["Gateway Arch","Missouri","jeff","The 630-foot stainless-steel arch on the St. Louis riverfront."],
+glacier:["Glacier","Montana","glac","Going-to-the-Sun Road, hanging valleys, and shrinking glaciers."],
+glacierbay:["Glacier Bay","Alaska","glba","Tidewater glaciers calving into a fjord, seen from a boat."],
+grandcanyon:["Grand Canyon","Arizona","grca","The canyon. A mile deep, 277 miles long."],
+grandteton:["Grand Teton","Wyoming","grte","Jagged Teton peaks rising straight off the valley floor."],
+greatbasin:["Great Basin","Nevada","grba","Ancient bristlecone pines and Lehman Caves under dark skies."],
+greatsanddunes:["Great Sand Dunes","Colorado","grsa","North America's tallest dunes piled against the Sangre de Cristos."],
+greatsmoky:["Great Smoky Mountains","Tennessee & North Carolina","grsm","Misty ridges, waterfalls, and the most-visited national park."],
+guadalupe:["Guadalupe Mountains","Texas","gumo","El Capitan and the fossil reef of an ancient sea; stagecoach history nearby."],
+haleakala:["Haleakalā","Hawaiʻi","hale","A dormant shield volcano with a crater full of cinder cones."],
+hawaiivolcanoes:["Hawaiʻi Volcanoes","Hawaiʻi","havo","Active Kīlauea and Mauna Loa reshaping the island in real time."],
+hotsprings:["Hot Springs","Arkansas","hosp","Thermal waters and historic Bathhouse Row in the middle of town."],
+indianadunes:["Indiana Dunes","Indiana","indu","Lake Michigan dunes, beaches, and surprising biodiversity."],
+isleroyale:["Isle Royale","Michigan","isro","A remote Lake Superior island of wolves, moose, and multi-day hikes."],
+joshuatree:["Joshua Tree","California","jotr","Where the Mojave and Colorado deserts meet among boulders and yucca."],
+katmai:["Katmai","Alaska","katm","Brown bears fishing for salmon at Brooks Falls."],
+kenaifjords:["Kenai Fjords","Alaska","kefj","The Harding Icefield and tidewater glaciers — reachable by car to Seward."],
+kingscanyon:["Kings Canyon","California","seki","One of the deepest canyons in North America, next to giant sequoias."],
+kobuk:["Kobuk Valley","Alaska","kova","Great Kobuk Sand Dunes above the Arctic Circle, on caribou migration routes."],
+lakeclark:["Lake Clark","Alaska","lacl","Volcanoes, turquoise lakes, rainforest coast, and brown bears."],
+lassen:["Lassen Volcanic","California","lavo","All four volcano types plus bubbling hydrothermal areas."],
+mammothcave:["Mammoth Cave","Kentucky","maca","The world's longest known cave system — wet, dark, and enormous."],
+mesaverde:["Mesa Verde","Colorado","meve","Ancestral Pueblo cliff dwellings still standing after 700 years."],
+mountrainier:["Mount Rainier","Washington","mora","A glacier-clad volcano and wildflower meadows an easy drive from Seattle."],
+newriver:["New River Gorge","West Virginia","neri","An ancient river gorge, the famous bridge, and world-class rafting."],
+northcascades:["North Cascades","Washington","noca","Jagged, glaciated peaks — the American Alps, with few crowds."],
+olympic:["Olympic","Washington","olym","Rainforest, wild coast, and glaciated mountains in one park."],
+petrifiedforest:["Petrified Forest","Arizona","pefo","Rainbow-hued petrified logs scattered across the Painted Desert."],
+pinnacles:["Pinnacles","California","pinn","Volcanic spires, talus caves, and California condors."],
+redwood:["Redwood","California","redw","The tallest trees on Earth in misty coastal old growth."],
+rockymountain:["Rocky Mountain","Colorado","romo","Trail Ridge Road over the Continental Divide and alpine tundra."],
+saguaro:["Saguaro","Arizona","sagu","Forests of giant saguaro cactus flanking Tucson."],
+sequoia:["Sequoia","California","seki","Giant sequoias, including the General Sherman Tree."],
+shenandoah:["Shenandoah","Virginia","shen","Skyline Drive along the Blue Ridge with easy waterfall hikes."],
+theodoreroosevelt:["Theodore Roosevelt","North Dakota","thro","Badlands and prairie that shaped a president; bison and wild horses."],
+virginislands:["Virgin Islands","U.S. Virgin Islands","viis","White-sand beaches, reefs, and plantation ruins on St. John."],
+voyageurs:["Voyageurs","Minnesota","voya","A water-based park of lakes and pine forest on the Canadian border."],
+whitesands:["White Sands","New Mexico","whsa","Waves of white gypsum dunes you can sled down."],
+windcave:["Wind Cave","South Dakota","wica","A dry cave famous for boxwork formations, under mixed-grass prairie."],
+wrangell:["Wrangell–St. Elias","Alaska","wrst","The largest national park — four mountain ranges and massive glaciers."],
+yellowstone:["Yellowstone","Wyoming, Montana & Idaho","yell","Geysers, hot springs, and the famous wildlife of the first national park."],
+yosemite:["Yosemite","California","yose","Granite cliffs, giant waterfalls, and Half Dome."],
+zion:["Zion","Utah","zion","Towering sandstone walls and the Virgin River narrows."],
+cahokia:["Cahokia Mounds","Illinois",null,"Earthen mounds of the largest pre-Columbian city north of Mexico. The chart's beloved impostor: a state historic site and UNESCO World Heritage Site, not a designated national park."]
+};
+
+/* The flowchart, transcribed from u/Laiheuhsa's chart. {q, options:[{label, sub, next}]} */
+const P = id => ({park:id});
+const TREE = {q:"Do you want to visit a National Park?", options:[
+ {label:"Yes", next:{q:"Do you want to drive there from the Lower 48?", options:[
+  {label:"Yes", next:{q:"Which mountain–forest combo do you want?", options:[
+   {label:"Mountains + forest", next:{q:"Do you want pine or broadleaf forest?", options:[
+     {label:"Broadleaf", next:{q:"Do you want a long or short visit?", options:[
+       {label:"Long", next:{q:"Do you want it to be more or less accessible?", options:[
+         {label:"More accessible", next:P("shenandoah")},
+         {label:"Less accessible", next:P("greatsmoky")} ]}},
+       {label:"Short", next:P("newriver")} ]}},
+     {label:"Pine", next:{q:"Do you want glaciers?", options:[
+       {label:"Yes", next:{q:"Do you want rainforest?", options:[
+         {label:"Yes", next:{q:"Do you want a long or short visit?", options:[
+           {label:"Long", next:P("olympic")},
+           {label:"Short", next:P("mountrainier")} ]}},
+         {label:"No", next:{q:"Do you want a road across the top?", options:[
+           {label:"Yes", next:{q:"Do you want to feel like you might drive off a cliff?", options:[
+             {label:"Yes", next:P("glacier")},
+             {label:"No", next:P("rockymountain")} ]}},
+           {label:"No", next:{q:"Do you want it to be more or less accessible?", options:[
+             {label:"More accessible", next:P("grandteton")},
+             {label:"Less accessible", next:P("northcascades")} ]}} ]}} ]}},
+       {label:"No", next:{q:"Do you want active volcanism?", options:[
+         {label:"Yes", next:{q:"Do you want it to be more or less famous?", options:[
+           {label:"More famous", next:P("yellowstone")},
+           {label:"Less famous", next:P("lassen")} ]}},
+         {label:"No", next:{q:"Do you want a special type of forest?", options:[
+           {label:"Yes", next:{q:"Do you want it to be big or (extra) ancient?", options:[
+             {label:"Big", next:{q:"Do you want to focus on trees or mountains?", options:[
+               {label:"Trees", next:P("sequoia")},
+               {label:"Mountains", next:P("kingscanyon")} ]}},
+             {label:"(Extra) ancient", next:P("greatbasin")} ]}},
+           {label:"No", next:{q:"Do you want desert?", options:[
+             {label:"Yes", next:{q:"Do you want stagecoaches or hoodoos?", options:[
+               {label:"Stagecoaches", next:P("guadalupe")},
+               {label:"Hoodoos", next:P("chiricahua")} ]}},
+             {label:"No", next:{q:"Do you want a canyon?", options:[
+               {label:"Yes", next:{q:"Do you want a river?", options:[
+                 {label:"Yes", next:P("blackcanyon")},
+                 {label:"No", next:P("yosemite")} ]}},
+               {label:"No", next:P("craterlake")} ]}} ]}} ]}} ]}} ]}} ]}},
+   {label:"Mountains, no forest", next:{q:"Where are the mountains?", options:[
+     {label:"Far", next:{q:"Do you want to focus on sand?", options:[
+       {label:"Yes", next:{q:"Do you want white or brown sand?", options:[
+         {label:"White", next:P("whitesands")},
+         {label:"Brown", next:P("greatsanddunes")} ]}},
+       {label:"No", next:P("deathvalley")} ]}},
+     {label:"Near", next:{q:"Do you want more canyons or rock formations?", options:[
+       {label:"Canyons", next:{q:"Do you want them to be more or less barren?", options:[
+         {label:"Less barren", next:{q:"Do you want it to be more or less accessible?", options:[
+           {label:"More accessible", next:P("zion")},
+           {label:"Less accessible", next:P("bigbend")} ]}},
+         {label:"More barren", next:{q:"Do you want it to be more or less famous?", options:[
+           {label:"More famous", next:P("grandcanyon")},
+           {label:"Less famous", next:P("canyonlands")} ]}} ]}},
+       {label:"Rock formations", next:{q:"Do you want them to be more vertical or horizontal?", options:[
+         {label:"Horizontal", next:{q:"Do you prefer stripes or curves?", options:[
+           {label:"Stripes", next:P("badlands")},
+           {label:"Curves", next:P("arches")} ]}},
+         {label:"Vertical", next:{q:"Do you want pinnacles or hoodoos?", options:[
+           {label:"Pinnacles", next:P("pinnacles")},
+           {label:"Hoodoos", next:P("bryce")} ]}} ]}},
+       {label:"Both equally", next:P("capitolreef")} ]}} ]}},
+   {label:"Forest, no mountains", next:{q:"Do you want a special type of forest?", options:[
+     {label:"Yes", next:{q:"Do you want it to be big or swampy?", options:[
+       {label:"Big", next:P("redwood")},
+       {label:"Swampy", next:{q:"Do you want it to be coastal?", options:[
+         {label:"Yes", next:P("everglades")},
+         {label:"No", next:P("congaree")} ]}} ]}},
+     {label:"No", next:{q:"Do you want it to be coastal?", options:[
+       {label:"Yes", next:{q:"Do you want a lake or an ocean?", options:[
+         {label:"Lake", next:P("indianadunes")},
+         {label:"Ocean", next:P("acadia")} ]}},
+       {label:"No", next:{q:"Do you prefer hot springs or history?", options:[
+         {label:"Hot springs", next:P("hotsprings")},
+         {label:"History", next:P("cuyahoga")} ]}} ]}} ]}},
+   {label:"Neither", next:{q:"Do you want caves?", options:[
+     {label:"Yes", next:{q:"How do you want your caves?", options:[
+       {label:"Big", next:P("carlsbad")},
+       {label:"Wet", next:P("mammothcave")},
+       {label:"Dry", next:P("windcave")} ]}},
+     {label:"No", next:{q:"Do you want to focus on buildings?", options:[
+       {label:"Yes", next:{q:"Do you want them to be ancient or modern?", options:[
+         {label:"Ancient", next:{q:"Do you want them to be standing or gone?", options:[
+           {label:"Standing", next:P("mesaverde")},
+           {label:"Gone", next:P("cahokia")} ]}},
+         {label:"Modern", next:P("gatewayarch")} ]}},
+       {label:"No", next:{q:"Do you want dead trees or not trees?", options:[
+         {label:"Dead trees", next:{q:"Do you prefer plains or desert?", options:[
+           {label:"Plains", next:P("theodoreroosevelt")},
+           {label:"Desert", next:P("petrifiedforest")} ]}},
+         {label:"Not trees", next:{q:"Do you want cactus or yucca?", options:[
+           {label:"Cactus", next:P("saguaro")},
+           {label:"Yucca", next:P("joshuatree")} ]}} ]}} ]}} ]}} ]}},
+  {label:"No", sub:"Fly, ferry, or float in", next:{q:"Do you want something tropical?", options:[
+   {label:"Yes", next:{q:"Do you want volcanoes?", options:[
+     {label:"Yes", next:{q:"Are these volcanoes active or dormant?", options:[
+       {label:"Active", next:P("hawaiivolcanoes")},
+       {label:"Dormant", next:P("haleakala")} ]}},
+     {label:"No", next:{q:"Do you want forts and shipwrecks?", options:[
+       {label:"Yes", next:P("drytortugas")},
+       {label:"No", next:{q:"Do you want beaches?", options:[
+         {label:"Yes", next:P("virginislands")},
+         {label:"No", next:{q:"Mountains or reefs?", options:[
+           {label:"Mountains", next:P("samoa")},
+           {label:"Reefs", next:P("biscayne")} ]}} ]}} ]}} ]}},
+   {label:"No", next:{q:"Do you want something arctic?", options:[
+     {label:"Yes", next:{q:"How tall do you want your mountains?", options:[
+       {label:"Small", next:P("kobuk")},
+       {label:"Tall", next:{q:"Do you want brown bears?", options:[
+         {label:"More", next:{q:"Do you want rainforest?", options:[
+           {label:"Yes", next:P("lakeclark")},
+           {label:"No", next:P("katmai")} ]}},
+         {label:"Less", next:{q:"Do you want fjords?", options:[
+           {label:"Yes", next:{q:"Do you want it to be reachable by car?", options:[
+             {label:"Yes", next:P("kenaifjords")},
+             {label:"No", next:P("glacierbay")} ]}},
+           {label:"No", next:P("gates")} ]}} ]}},
+       {label:"Huge", next:{q:"Do you want easier wildlife viewing?", options:[
+         {label:"Yes", next:P("denali")},
+         {label:"No", next:P("wrangell")} ]}} ]}},
+     {label:"No", next:{q:"Do you want forests?", options:[
+       {label:"Yes", next:{q:"Do you like multi-day hikes?", options:[
+         {label:"Yes", next:P("isleroyale")},
+         {label:"No", next:P("voyageurs")} ]}},
+       {label:"No", next:P("channelislands")} ]}} ]}} ]}} ]}},
+ {label:"No", next:{end:"state"}}
+]};
+
+const $ = s => document.querySelector(s);
+const panel = $("#play-panel");
+let path = [];            /* [{node, label}] choices made */
+let current = TREE;       /* node or {park} or {end} */
+let visited = new Set(JSON.parse(localStorage.getItem("npp-visited-v1") || "[]"));
+
+function leaves(node){
+  if(node.park) return [node.park];
+  if(node.end) return [];
+  return node.options.flatMap(o => leaves(o.next));
+}
+function pathTo(id, node=TREE, acc=[]){
+  if(node.park) return node.park === id ? acc : null;
+  if(node.end) return null;
+  for(const o of node.options){
+    const r = pathTo(id, o.next, [...acc, {node, label:o.label}]);
+    if(r) return r;
+  }
+  return null;
+}
+function saveVisited(){ localStorage.setItem("npp-visited-v1", JSON.stringify([...visited])); }
+function esc(s){ return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function chipsHTML(){
+  if(!path.length) return "";
+  return `<div class="path" aria-label="Your answers so far">` +
+    path.map((p,i)=>`<button class="chip" data-jump="${i}" title="Back to: ${esc(p.node.q)}">${esc(p.label)}</button>`).join("") +
+    `</div>`;
+}
+function controlsHTML(){
+  return `<div class="controls">
+    <button class="btn" id="back" ${path.length?"":"disabled"}>← Back</button>
+    <button class="btn" id="restart">Restart</button></div>`;
+}
+function wireCommon(){
+  panel.querySelectorAll("[data-jump]").forEach(b => b.onclick = () => {
+    const i = +b.dataset.jump; current = path[i].node; path = path.slice(0,i); render();
+  });
+  const back = $("#back"); if(back) back.onclick = goBack;
+  const rs = $("#restart"); if(rs) rs.onclick = () => { path=[]; current=TREE; render(); };
+}
+function goBack(){
+  if(!path.length) return;
+  current = path[path.length-1].node; path = path.slice(0,-1); render();
+}
+
+function render(){
+  if(current.park) return renderResult(current.park);
+  if(current.end) return renderStateLocal();
+  const possible = leaves(current).length;
+  panel.innerHTML = `
+    <div class="meta"><span>Question ${path.length+1}</span>
+    <span>${possible} park${possible===1?"":"s"} still possible</span></div>
+    <h2 class="q">${esc(current.q)}</h2>
+    <div class="opts">
+      ${current.options.map((o,i)=>`
+        <button class="opt" data-opt="${i}">
+          <span class="key">${i+1}</span>
+          <span class="lab">${esc(o.label)}</span>
+          ${o.sub?`<span class="sub">${esc(o.sub)}</span>`:""}
+        </button>`).join("")}
+    </div>
+    ${chipsHTML()}${controlsHTML()}`;
+  panel.querySelectorAll("[data-opt]").forEach(b => b.onclick = () => choose(+b.dataset.opt));
+  wireCommon();
+}
+function choose(i){
+  const o = current.options[i];
+  path.push({node:current, label:o.label});
+  current = o.next;
+  render();
+  panel.scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function renderResult(id){
+  const [name, state, code, blurb] = PARKS[id];
+  const link = code ? `https://www.nps.gov/${code}/` : "https://cahokiamounds.org/";
+  const linkLabel = code ? "Official NPS page" : "Cahokia Mounds site";
+  panel.innerHTML = `
+    <div class="meta"><span>Your park</span><span>${path.length} answers</span></div>
+    <div class="result-hero">
+      <div class="where">${esc(state)}</div>
+      <h2>${esc(name)}${code?" National Park":""}</h2>
+      <p>${esc(blurb)}</p>
+    </div>
+    ${code?"":`<p class="note">Not a designated national park — the flowchart includes it anyway, and honestly, it has earned its place on the chart.</p>`}
+    <p style="margin:14px 0 4px"><strong>How you got here:</strong></p>
+    ${chipsHTML()}
+    <div class="controls">
+      <a class="btn primary" href="${link}" target="_blank" rel="noopener">${linkLabel} ↗</a>
+      <a class="btn" href="../" target="_blank" rel="noopener">Make its passport stamp</a>
+      <button class="btn" id="copy">Copy result</button>
+      <label style="align-self:center;font-weight:600;cursor:pointer">
+        <input type="checkbox" id="been" ${visited.has(id)?"checked":""}> I've been here</label>
+      <span class="toast" id="toast"></span>
+    </div>
+    ${controlsHTML()}`;
+  $("#copy").onclick = async () => {
+    const text = `The National Park Picker sent me to ${name}${code?" National Park":""} (${state}) — via ${path.map(p=>p.label).join(" → ")}. Flowchart by u/Laiheuhsa on r/nationalparks.`;
+    try{ await navigator.clipboard.writeText(text); $("#toast").textContent = "Copied!"; }
+    catch{ $("#toast").textContent = text; }
+  };
+  $("#been").onchange = e => {
+    e.target.checked ? visited.add(id) : visited.delete(id);
+    saveVisited(); renderExplore();
+  };
+  wireCommon();
+}
+function renderStateLocal(){
+  panel.innerHTML = `
+    <div class="meta"><span>Your park</span><span>1 answer</span></div>
+    <div class="result-hero">
+      <div class="where">Close to home</div>
+      <h2>That's OK!</h2>
+      <p>There are lots of state and local parks to choose from.</p>
+    </div>
+    ${chipsHTML()}${controlsHTML()}`;
+  wireCommon();
+}
+
+/* Explore */
+function renderExplore(){
+  const q = ($("#search").value || "").toLowerCase();
+  const ids = Object.keys(PARKS).sort((a,b)=>PARKS[a][0].localeCompare(PARKS[b][0]));
+  const designated = ids.filter(id => PARKS[id][2]);
+  const seen = designated.filter(id => visited.has(id)).length;
+  $("#visited-count").textContent = `Visited: ${seen} / ${designated.length} national parks`;
+  $("#park-grid").innerHTML = ids
+    .filter(id => (PARKS[id][0]+" "+PARKS[id][1]).toLowerCase().includes(q))
+    .map(id => `<div class="park">
+        <button class="name" data-park="${id}"><b>${esc(PARKS[id][0])}</b><span>${esc(PARKS[id][1])}${PARKS[id][2]?"":" · not a designated NP"}</span></button>
+        <label><input type="checkbox" data-been="${id}" ${visited.has(id)?"checked":""}> Been</label>
+      </div>`).join("") || `<p>No parks match that search.</p>`;
+  $("#park-grid").querySelectorAll("[data-park]").forEach(b => b.onclick = () => {
+    path = pathTo(b.dataset.park) || [];
+    current = {park:b.dataset.park};
+    showPlay(); render();
+  });
+  $("#park-grid").querySelectorAll("[data-been]").forEach(c => c.onchange = () => {
+    c.checked ? visited.add(c.dataset.been) : visited.delete(c.dataset.been);
+    saveVisited(); renderExplore();
+  });
+}
+function showPlay(){
+  $("#play-panel").classList.remove("hidden");
+  $("#explore-panel").classList.add("hidden");
+  $("#tab-play").setAttribute("aria-selected","true");
+  $("#tab-explore").setAttribute("aria-selected","false");
+}
+$("#tab-play").onclick = showPlay;
+$("#tab-explore").onclick = () => {
+  $("#play-panel").classList.add("hidden");
+  $("#explore-panel").classList.remove("hidden");
+  $("#tab-play").setAttribute("aria-selected","false");
+  $("#tab-explore").setAttribute("aria-selected","true");
+  renderExplore();
+};
+$("#search").oninput = renderExplore;
+$("#surprise").onclick = () => {
+  const ids = Object.keys(PARKS);
+  const id = ids[Math.floor(Math.random()*ids.length)];
+  path = pathTo(id) || []; current = {park:id};
+  showPlay(); render();
+};
+document.addEventListener("keydown", e => {
+  if(e.target.matches("input,textarea")) return;
+  if(current.q && /^[1-4]$/.test(e.key) && +e.key <= current.options.length) choose(+e.key-1);
+  if(e.key === "Backspace" || e.key === "ArrowLeft"){ e.preventDefault(); goBack(); }
+});
+/* Standing rule for Hari's Pages sites: every link opens in a new tab. */
+document.querySelectorAll('a[href]:not([href^="#"])').forEach(a => {
+  a.target = "_blank"; a.rel = "noopener";
+});
+render(); renderExplore();
+</script>
+</body>
+</html>

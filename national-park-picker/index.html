@@ -360,7 +360,7 @@ function esc(s){ return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":
 function chipsHTML(){
   if(!path.length) return "";
   return `<div class="path" aria-label="Your answers so far">` +
-    path.map((p,i)=>`<button class="chip" data-jump="${i}" title="Back to: ${esc(p.node.q)}">${esc(p.label)}</button>`).join("") +
+    path.map((p,i)=>`<button class="chip" data-jump="${i}" title="Back to: ${esc(p.node.q)}">${esc(p.node.q.replace(/\?$/,""))} → <strong>${esc(p.label)}</strong></button>`).join("") +
     `</div>`;
 }
 function stepsHTML(steps, clickable=true){
@@ -440,7 +440,7 @@ function renderResult(id){
     </div>
     ${controlsHTML()}`;
   $("#copy").onclick = async () => {
-    const text = `The National Park Picker sent me to ${name}${code?" National Park":""} (${state}) — via ${path.map(p=>p.label).join(" → ")}. Flowchart by u/Laiheuhsa on r/nationalparks.`;
+    const text = `The National Park Picker sent me to ${name}${code?" National Park":""} (${state}). Path: ${path.map(p=>p.node.q+" "+p.label).join(" → ")}. Flowchart by u/Laiheuhsa on r/nationalparks.`;
     try{ await navigator.clipboard.writeText(text); $("#toast").textContent = "Copied!"; }
     catch{ $("#toast").textContent = text; }
   };

@@ -1067,19 +1067,10 @@
   </section>
 
   <section class="panel hidden" id="flow-panel">
-    <div class="meta"><span>The whole flowchart on one screen, recreated like the poster — park photos included. Hover or tap a park to light up its trail; zoom in for detail.</span></div>
-    <div class="controls" style="margin:0 0 12px">
-      <input class="search" id="flow-search" list="flow-parks" placeholder="Find a park on the chart…" aria-label="Find a park on the chart" style="flex:1;min-width:200px;margin:0">
-      <datalist id="flow-parks"></datalist>
-      <button class="btn" id="flow-zoom-out" aria-label="Zoom out">−</button>
-      <button class="btn" id="flow-zoom-in" aria-label="Zoom in">+</button>
-      <button class="btn" id="flow-fit">Fit one screen</button>
-      <button class="btn" id="flow-start">Go to start</button>
-    </div>
-    <div class="flow-shell">
-      <div class="flow-wrap" id="flow-wrap"></div>
-      <div id="flow-path" class="flow-overlay hidden"></div>
-    </div>
+    <div class="meta"><span>The whole flowchart on one screen, recreated like the poster — park photos included. Hover or tap a park to light up its trail and see its path.</span>
+    <a href="flowchart/" target="_blank" rel="noopener">Open full screen ↗</a></div>
+    <iframe src="flowchart/" title="National Park decision flowchart" loading="lazy"
+      style="width:100%;height:min(84vh,920px);border:3px solid var(--brown);border-radius:14px;background:#FBF6E9"></iframe>
   </section>
 
   <footer>
@@ -1487,7 +1478,6 @@ $("#tab-flow").onclick = () => {
   $("#tab-play").setAttribute("aria-selected","false");
   $("#tab-explore").setAttribute("aria-selected","false");
   $("#tab-flow").setAttribute("aria-selected","true");
-  renderFlowchart();
 };
 $("#search").oninput = renderExplore;
 $("#surprise").onclick = () => {

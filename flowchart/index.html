@@ -1,0 +1,1900 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>National Park Picker</title>
+<style>
+  :root{
+    --cream:#f7f0dd; --paper:#fffaf0; --ink:#2b2118; --muted:#6f5f4c;
+    --green:#1e4633; --green2:#2e6b4a; --moss:#5b7a4a; --brown:#6b4226;
+    --tan:#e8dcc0; --tan2:#d9c69c; --gold:#c98f2e; --rust:#b3552e;
+    --line:#ddcdaa; --shadow:0 10px 28px rgba(80,58,28,.16);
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; color:var(--ink);
+    font-family:Georgia,"Iowan Old Style","Times New Roman",serif;
+    background:
+      radial-gradient(1100px 500px at 85% -10%, rgba(201,143,46,.20), transparent 60%),
+      radial-gradient(900px 600px at -10% 20%, rgba(46,107,74,.16), transparent 55%),
+      var(--cream);
+    padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+    min-height:100vh;
+  }
+  button,input{font:inherit}
+  button{cursor:pointer}
+  a{color:var(--green2)}
+  :focus-visible{outline:3px solid var(--gold); outline-offset:2px; border-radius:8px}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:18px 16px 40px}
+
+  /* ---------- header ---------- */
+  header.top{display:flex;gap:14px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+  .brand{display:flex;gap:12px;align-items:flex-start;min-width:0}
+  .arrowhead{flex:0 0 auto;width:46px;height:56px;filter:drop-shadow(0 3px 5px rgba(80,58,28,.3))}
+  .kicker{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.72rem;font-weight:700;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--rust);margin:2px 0 4px}
+  h1{font-size:clamp(1.55rem,4.5vw,2.3rem);line-height:1.08;margin:0;color:var(--green)}
+  .credit{margin:6px 0 0;color:var(--muted);font-size:.95rem;line-height:1.45;max-width:56ch}
+  .credit a{font-weight:700;text-decoration-thickness:1.5px;text-underline-offset:2px}
+  .count-pill{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.8rem;font-weight:700;
+    color:var(--green);background:var(--tan);border:1.5px solid var(--tan2);border-radius:999px;
+    padding:8px 14px;white-space:nowrap;margin-top:6px}
+
+  /* ---------- tabs & toolbar ---------- */
+  .toolbar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:20px 0 14px}
+  .tabs{display:flex;background:var(--tan);border:1.5px solid var(--tan2);border-radius:999px;padding:4px;gap:4px}
+  .tabs button{border:0;background:transparent;color:var(--brown);font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;
+    font-weight:700;font-size:.92rem;padding:10px 18px;border-radius:999px;min-height:44px}
+  .tabs button[aria-selected="true"]{background:var(--green);color:#fff7e6;box-shadow:0 3px 10px rgba(30,70,51,.35)}
+  .tools{display:flex;gap:8px}
+  .btn{border:1.5px solid var(--tan2);background:var(--paper);color:var(--brown);border-radius:999px;
+    padding:10px 16px;min-height:44px;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;
+    font-weight:700;font-size:.9rem;display:inline-flex;align-items:center;gap:7px;text-decoration:none}
+  .btn:hover{border-color:var(--brown)}
+  .btn:disabled{opacity:.42;cursor:default}
+  .btn.primary{background:var(--green);border-color:var(--green);color:#fff7e6}
+  .btn.primary:hover{background:var(--green2)}
+  .btn.rust{background:var(--rust);border-color:var(--rust);color:#fff7e6}
+  .btn svg{width:16px;height:16px;flex:0 0 auto}
+
+  /* ---------- progress & breadcrumbs ---------- */
+  .progress-row{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.85rem;color:var(--muted);margin-bottom:8px}
+  .progress-row strong{color:var(--green)}
+  .bar{height:10px;border-radius:999px;background:var(--tan);border:1px solid var(--tan2);overflow:hidden}
+  .bar>i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--moss),var(--green2),var(--gold));transition:width .45s ease}
+  .crumbs{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0 0;padding:0;list-style:none;align-items:center}
+  .crumbs li{display:flex;align-items:center;gap:7px}
+  .crumbs .sep{color:var(--tan2);font-weight:700}
+  .chip{border:1.5px solid var(--tan2);background:var(--paper);color:var(--brown);border-radius:999px;
+    padding:8px 13px;min-height:38px;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;
+    font-size:.85rem;font-weight:600}
+  .chip:hover{border-color:var(--green2);color:var(--green)}
+  .chip .n{color:var(--gold);font-weight:800;margin-right:5px}
+  .crumbs-empty{color:var(--muted);font-style:italic;font-size:.92rem}
+
+  /* ---------- question card ---------- */
+  .card{background:var(--paper);border:1.5px solid var(--line);border-radius:26px;box-shadow:var(--shadow);
+    padding:clamp(20px,4vw,38px);margin-top:16px;position:relative;overflow:hidden}
+  .card::before{content:"";position:absolute;inset:0 0 auto 0;height:8px;
+    background:repeating-linear-gradient(90deg,var(--green) 0 46px,var(--gold) 46px 58px,var(--brown) 58px 104px,var(--rust) 104px 116px)}
+  .q-label{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.75rem;font-weight:800;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--rust);margin:6px 0 8px}
+  h2.question{font-size:clamp(1.7rem,5.4vw,2.7rem);line-height:1.14;margin:0 0 8px;color:var(--green);max-width:22ch}
+  .q-hint{color:var(--muted);margin:0 0 22px;font-size:1rem}
+  .answers{display:grid;gap:13px;grid-template-columns:1fr}
+  @media(min-width:640px){.answers{grid-template-columns:1fr 1fr}.answers.four{grid-template-columns:1fr 1fr}}
+  .answer{text-align:left;border:2px solid var(--tan2);background:linear-gradient(160deg,#fffdf6,var(--cream));
+    border-radius:var(--radius);padding:18px;min-height:88px;display:flex;gap:14px;align-items:flex-start;
+    transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease;width:100%}
+  .answer:hover{border-color:var(--green2);box-shadow:0 8px 20px rgba(30,70,51,.18);transform:translateY(-2px)}
+  .answer:active{transform:translateY(0)}
+  .answer .num{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff7e6;
+    display:grid;place-items:center;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-weight:800;font-size:.95rem;margin-top:1px}
+  .answer .a-label{font-size:1.28rem;font-weight:700;color:var(--ink);line-height:1.2;display:block}
+  .answer .a-sub{display:block;margin-top:5px;color:var(--muted);font-size:.94rem;line-height:1.4}
+  .answer .a-count{display:block;margin-top:8px;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;
+    font-size:.76rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--moss)}
+  .keys-hint{margin-top:18px;color:var(--muted);font-size:.88rem;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif}
+  kbd{background:var(--tan);border:1px solid var(--tan2);border-bottom-width:2.5px;border-radius:6px;padding:1px 7px;font-family:inherit;font-weight:700;color:var(--brown)}
+
+  /* ---------- result ---------- */
+  .result-hero{border-radius:20px;overflow:hidden;border:1.5px solid var(--line);margin-top:6px}
+  .result-hero svg{display:block;width:100%;height:auto}
+  .result-hero img{display:block;width:100%;height:clamp(190px,38vw,320px);object-fit:cover}
+  .result-state{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.78rem;font-weight:800;
+    letter-spacing:.16em;text-transform:uppercase;color:var(--rust);margin:20px 0 4px}
+  h2.park-name{font-size:clamp(2rem,6vw,3.2rem);line-height:1.05;margin:0;color:var(--green)}
+  .why{font-size:1.13rem;line-height:1.55;margin:14px 0 0;max-width:62ch}
+  .impostor{margin-top:14px;background:#fdf3df;border:1.5px dashed var(--gold);border-radius:14px;padding:13px 16px;line-height:1.5}
+  .path-box{margin-top:22px;background:var(--cream);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px}
+  .path-box h3{margin:0 0 10px;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.78rem;
+    letter-spacing:.14em;text-transform:uppercase;color:var(--brown)}
+  .path-box ol{margin:0;padding-left:22px;line-height:1.65}
+  .path-box .pq{color:var(--muted)}
+  .path-box .pa{font-weight:700;color:var(--green)}
+  .path-box .path-hint{margin:0 0 12px;color:var(--muted);font-size:.9rem}
+  .path-steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:pathstep}
+  .path-steps li{counter-increment:pathstep}
+  .path-step{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;
+    background:var(--paper);border:1.5px solid var(--line);border-radius:13px;padding:11px 13px;
+    line-height:1.45;color:var(--ink)}
+  button.path-step:hover{border-color:var(--green2);box-shadow:0 5px 14px rgba(30,70,51,.14)}
+  .path-step .step-n{flex:0 0 auto;width:27px;height:27px;border-radius:50%;background:var(--green);
+    color:#fff7e6;display:grid;place-items:center;margin-top:1px;
+    font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-weight:800;font-size:.82rem}
+  .path-step .step-n::before{content:counter(pathstep)}
+  .path-step .step-q{display:block;color:var(--muted);font-size:.95rem}
+  .path-step .step-a{display:block;font-weight:700;color:var(--green);font-size:1.02rem;margin-top:1px}
+  .path-step .step-a::before{content:"\2192  ";color:var(--gold)}
+  .path-step .step-jump{display:block;margin-top:3px;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;
+    font-size:.74rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--moss)}
+  .result-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+  .visited-btn[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#3a2a08}
+  .stamp-note{margin-top:12px;color:var(--muted);font-size:.92rem}
+
+  /* ---------- explore ---------- */
+  .explore-head{display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;margin-top:6px}
+  .search{flex:1 1 240px;display:flex;align-items:center;gap:9px;background:var(--paper);
+    border:1.5px solid var(--tan2);border-radius:999px;padding:0 16px;min-height:50px}
+  .search svg{width:18px;height:18px;color:var(--muted);flex:0 0 auto}
+  .search input{border:0;background:transparent;outline:none;width:100%;font-size:1rem;color:var(--ink);min-height:48px}
+  .filters{display:flex;gap:7px;flex-wrap:wrap}
+  .filters button{border:1.5px solid var(--tan2);background:var(--paper);color:var(--brown);border-radius:999px;
+    padding:9px 15px;min-height:42px;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-weight:700;font-size:.87rem}
+  .filters button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff7e6}
+  .visited-summary{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;color:var(--muted);font-size:.92rem;margin:14px 2px 0}
+  .visited-summary strong{color:var(--green);font-size:1.05rem}
+  .grid{display:grid;gap:13px;grid-template-columns:1fr;margin-top:14px}
+  @media(min-width:560px){.grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:900px){.grid{grid-template-columns:1fr 1fr 1fr}}
+  .park-card{background:var(--paper);border:1.5px solid var(--line);border-radius:18px;overflow:hidden;
+    display:flex;flex-direction:column;box-shadow:0 4px 14px rgba(80,58,28,.09)}
+  .park-card .strip{height:132px;position:relative}
+  .park-card .strip img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .park-card .strip svg{position:absolute;inset:0;width:100%;height:100%}
+  .park-card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .park-card h3{margin:0;font-size:1.22rem;color:var(--green);line-height:1.2}
+  .park-card .st{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.76rem;font-weight:800;
+    letter-spacing:.13em;text-transform:uppercase;color:var(--rust)}
+  .park-card p{margin:4px 0 0;color:var(--muted);line-height:1.45;font-size:.95rem;flex:1}
+  .park-card .row{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
+  .park-card .row .btn{padding:9px 14px;min-height:42px;font-size:.86rem}
+  .path-toggle{width:100%;justify-content:space-between;margin-top:13px}
+  .path-toggle .chev{transition:transform .2s ease}
+  .path-toggle[aria-expanded="true"]{background:var(--tan);border-color:var(--tan2)}
+  .path-toggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
+  .card-path{margin-top:11px;background:var(--cream);border:1.5px solid var(--line);border-radius:14px;padding:13px}
+  .card-path .path-steps{gap:7px}
+  .card-path .path-step{padding:9px 11px}
+  .card-path .step-q{font-size:.9rem}
+  .card-path .step-a{font-size:.97rem}
+  .card-path .btn{margin-top:11px;width:100%;justify-content:center}
+  .badge{display:inline-block;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.7rem;font-weight:800;
+    letter-spacing:.08em;text-transform:uppercase;background:#fdf3df;color:var(--brown);
+    border:1px dashed var(--gold);border-radius:999px;padding:3px 9px;margin-top:6px;align-self:flex-start}
+  .empty{padding:38px 20px;text-align:center;color:var(--muted);font-size:1.05rem}
+
+  footer{margin-top:34px;border-top:1.5px solid var(--line);padding-top:18px;color:var(--muted);
+    font-size:.93rem;line-height:1.65}
+  footer p{margin:0 0 8px}
+  .hidden{display:none !important}
+  @media (prefers-reduced-motion: reduce){
+    .answer,.bar>i{transition:none}
+    .answer:hover{transform:none}
+  }
+
+  /* ---------- flowchart poster ---------- */
+  body.flow-wide .wrap{max-width:none;padding:10px 14px 10px;display:flex;flex-direction:column;
+    height:100vh;height:100dvh}
+  body.flow-wide header.top{align-items:center;gap:10px}
+  body.flow-wide .arrowhead{width:32px;height:39px}
+  body.flow-wide .kicker{display:none}
+  body.flow-wide h1{font-size:1.25rem}
+  body.flow-wide .credit{margin-top:2px;font-size:.86rem;max-width:none}
+  body.flow-wide .count-pill{display:none}
+  body.flow-wide .toolbar{margin:10px 0 8px}
+  body.flow-wide footer{display:none}
+  #view-flow{display:flex;flex-direction:column;flex:1;min-height:0}
+  #view-flow.hidden{display:none !important}
+  .flow-head{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  .flow-title{font-size:1.15rem;line-height:1.15;margin:0;color:var(--green)}
+  .flow-intro{margin:2px 0 0;color:var(--muted);line-height:1.4;font-size:.9rem}
+  .flow-intro a{font-weight:700;text-underline-offset:2px}
+  .flow-view-toggle{display:flex;background:var(--tan);border:1.5px solid var(--tan2);border-radius:999px;padding:3px;gap:3px;flex:0 0 auto}
+  .flow-view-toggle button{border:0;background:transparent;color:var(--brown);
+    font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-weight:700;font-size:.88rem;
+    padding:7px 15px;border-radius:999px;min-height:38px}
+  .flow-view-toggle button[aria-pressed="true"]{background:var(--green);color:#fff7e6;box-shadow:0 3px 10px rgba(30,70,51,.35)}
+  .flow-controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:9px 0 10px}
+  .flow-controls .btn{padding:8px 13px;min-height:40px;font-size:.87rem}
+  .flow-find{display:flex;align-items:center;gap:8px;background:var(--paper);border:1.5px solid var(--tan2);
+    border-radius:999px;padding:2px 8px 2px 14px;min-height:44px;flex:1 1 230px;max-width:420px}
+  .flow-find span{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.78rem;font-weight:800;
+    letter-spacing:.07em;text-transform:uppercase;color:var(--brown);white-space:nowrap}
+  .flow-find select{border:0;background:transparent;font:inherit;color:var(--ink);width:100%;min-height:38px;outline:none}
+  .flow-zoom{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-left:auto}
+  #zoom-label{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.84rem;font-weight:700;
+    color:var(--muted);min-width:46px;text-align:center}
+  .flow-main{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+  .flow-viewport{position:relative;flex:1;min-height:320px;overflow:hidden;border:2px solid var(--tan2);
+    border-radius:18px;box-shadow:var(--shadow);cursor:grab;touch-action:none;
+    background:linear-gradient(160deg,#f3ead2,#e9dcbc)}
+  .flow-viewport:active{cursor:grabbing}
+  .flow-canvas{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:10px;
+    background:
+      radial-gradient(circle, rgba(107,66,38,.13) 1.3px, transparent 1.4px) 0 0/26px 26px,
+      linear-gradient(165deg,#fffdf4,#f7f0dd 55%,#f1e5c8);
+    box-shadow:inset 0 0 0 3px rgba(107,66,38,.35), inset 0 0 90px rgba(180,140,80,.22)}
+  .flow-zone{position:absolute;border:2.5px dashed;border-radius:42px;pointer-events:none}
+  .flow-zone-label{position:absolute;transform:translateY(-50%);background:var(--paper);
+    border:2px solid var(--tan2);color:var(--brown);border-radius:999px;padding:4px 16px;
+    font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:19px;font-weight:800;
+    letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none;z-index:1}
+  .flow-credit{position:absolute;background:rgba(255,250,240,.94);border:2.5px solid var(--tan2);
+    border-radius:22px;padding:20px 24px;color:var(--muted);line-height:1.45;z-index:1}
+  .flow-credit .fc-kicker{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:15px;
+    font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--rust);margin:0}
+  .flow-credit .fc-name{font-size:34px;font-weight:700;color:var(--green);margin:4px 0 2px;line-height:1.1}
+  .flow-credit .fc-name a{color:var(--green);text-decoration-thickness:2px;text-underline-offset:3px}
+  .flow-credit p{margin:4px 0;font-size:18px}
+  .flow-credit .fc-legend{display:grid;gap:7px;margin-top:14px;font-size:16.5px}
+  .flow-credit .fc-legend div{display:flex;gap:10px;align-items:center}
+  .legend-swatch{flex:0 0 auto;width:42px;height:24px;border-radius:12px 18px 18px 12px;
+    border:2px solid #8a7a45;background:linear-gradient(160deg,#efe3c2,#dde0ba)}
+  .legend-swatch.park{border-radius:7px;background:linear-gradient(165deg,#6e4a2c,#54371f);
+    border-color:#3f2a16;box-shadow:inset 0 0 0 2px rgba(247,240,221,.35)}
+  .legend-swatch.route{border-radius:7px;background:var(--paper);border:2.5px dashed var(--rust)}
+  .flow-edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+  .flow-edges path{fill:none;stroke:#8a6f45;stroke-width:3;stroke-dasharray:10 9;
+    stroke-linecap:round;transition:opacity .18s ease}
+  .flow-canvas.has-selection .flow-edges path{opacity:.16}
+  .flow-canvas.has-selection .flow-edges path.on-path{opacity:1;stroke:var(--rust);
+    stroke-width:6.5;stroke-dasharray:none}
+  .flow-node{position:absolute;text-align:left;padding:0;font:inherit;
+    transition:opacity .18s ease,box-shadow .18s ease,border-color .18s ease}
+  /* question signposts: tan/olive pills, like the poster */
+  .flow-q{display:flex;align-items:center;background:linear-gradient(160deg,#f2e7c6,#dde0ba);
+    border:2.5px solid #8a7a45;border-radius:22px 36px 36px 22px;
+    box-shadow:0 4px 10px rgba(80,58,28,.2);padding:8px 14px 8px 17px}
+  .flow-q-text{display:block;font-size:15.5px;font-weight:700;line-height:1.18;color:#3d3a1e}
+  /* the big tan start sign */
+  .flow-root{background:linear-gradient(165deg,#f4e7c4,var(--tan) 55%,var(--tan2));
+    border:4px solid var(--brown);border-radius:24px;padding:20px 26px;
+    box-shadow:0 14px 30px rgba(80,58,28,.32);display:flex;align-items:center}
+  .flow-root::before,.flow-root::after{content:"";position:absolute;bottom:-34px;width:13px;height:34px;
+    background:linear-gradient(90deg,#54371f,var(--brown),#54371f);border-radius:0 0 5px 5px;z-index:-1}
+  .flow-root::before{left:24%}
+  .flow-root::after{right:24%}
+  .flow-root .flow-q-text{color:var(--green);font-size:31px;line-height:1.22}
+  /* park endpoints: photo cards on brown park-entrance signs */
+  .flow-park{background:linear-gradient(165deg,#6e4a2c,#54371f);border:3px solid #3f2a16;
+    border-radius:12px;overflow:visible;cursor:pointer;
+    box-shadow:0 6px 14px rgba(63,42,22,.38),inset 0 0 0 2px rgba(247,240,221,.35)}
+  .flow-park:hover{border-color:var(--gold)}
+  .flow-park-photo{display:block;width:100%;height:54%;object-fit:cover;border-radius:8px 8px 0 0;
+    pointer-events:none}
+  .flow-park-name{display:flex;align-items:center;height:46%;padding:2px 9px;
+    font-size:15px;font-weight:700;line-height:1.14;color:#fff7e6}
+  .flow-end{background:linear-gradient(160deg,#efe3c2,var(--tan));border:3px dashed var(--brown);
+    border-radius:14px;box-shadow:0 4px 10px rgba(80,58,28,.2);cursor:pointer;
+    display:flex;flex-direction:column;justify-content:center;padding:8px 13px}
+  .flow-end:hover{border-color:var(--rust)}
+  .flow-end .flow-park-name{height:auto;padding:0;color:var(--green);font-size:16.5px}
+  .flow-end .flow-park-sub{display:block;margin-top:3px;color:var(--muted);font-size:13.5px;line-height:1.25}
+  /* visible answer badge on every branch */
+  .flow-incoming{position:absolute;top:-13px;left:8px;max-width:190px;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis;background:#fff7e6;border:2.5px solid var(--brown);color:var(--brown);
+    border-radius:999px;padding:2px 11px;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;
+    font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;z-index:2;
+    box-shadow:0 2px 6px rgba(80,58,28,.28)}
+  .flow-root .flow-incoming{background:var(--rust);border-color:var(--rust);color:#fff7e6;
+    font-size:14px;padding:3px 14px;top:-15px}
+  .flow-step-badge{display:none;position:absolute;top:-14px;right:-14px;width:30px;height:30px;border-radius:50%;
+    background:var(--rust);color:#fff7e6;border:2.5px solid var(--paper);place-items:center;z-index:3;
+    font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-weight:800;font-size:15px;
+    box-shadow:0 3px 8px rgba(80,58,28,.35)}
+  .flow-canvas.has-selection .flow-node{opacity:.28}
+  .flow-canvas.has-selection .flow-node.on-path{opacity:1;border-color:var(--rust);
+    box-shadow:0 10px 24px rgba(179,85,46,.35);z-index:4}
+  .flow-node.on-path .flow-incoming{background:var(--rust);border-color:var(--rust);color:#fff7e6}
+  .flow-node.on-path .flow-step-badge{display:grid}
+  .flow-canvas.has-selection .flow-node.is-selected{border-color:var(--gold);
+    box-shadow:0 0 0 4px var(--gold),0 12px 28px rgba(30,70,51,.45);z-index:5}
+  .flow-canvas.has-selection .flow-zone,.flow-canvas.has-selection .flow-credit{opacity:.55}
+  .flow-hint{display:none}
+  /* outline view */
+  .flow-outline{background:var(--paper);border:1.5px solid var(--line);border-radius:20px;
+    box-shadow:var(--shadow);padding:18px 16px 22px;overflow:auto;flex:1;min-height:0}
+  .flow-outline ul{list-style:none;margin:2px 0 2px 10px;padding-left:18px;border-left:2px solid var(--tan2)}
+  .flow-outline>ul{margin-left:0;padding-left:0;border-left:0}
+  .flow-outline li{position:relative;margin:7px 0}
+  .flow-outline ul li::before{content:"";position:absolute;left:-18px;top:16px;width:14px;height:2px;background:var(--tan2)}
+  .ol-q-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .ol-q-text{font-weight:700;color:var(--green);line-height:1.35}
+  .ol-answer{background:var(--tan);border:1.5px solid var(--tan2);color:var(--brown);border-radius:999px;
+    padding:2px 10px;font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;
+    font-size:.68rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
+  .ol-answer.start{background:var(--gold);border-color:var(--gold);color:#3a2a08}
+  .ol-park{display:inline-flex;gap:9px;align-items:center;flex-wrap:wrap;text-align:left;max-width:100%;
+    background:linear-gradient(165deg,#6e4a2c,#54371f);border:2px solid #3f2a16;border-radius:12px;
+    box-shadow:inset 0 0 0 2px rgba(247,240,221,.3);
+    padding:6px 12px 6px 6px;font:inherit;transition:opacity .18s ease,box-shadow .18s ease}
+  .ol-park:hover{border-color:var(--gold)}
+  .ol-park img{width:74px;height:46px;object-fit:cover;border-radius:8px;flex:0 0 auto}
+  .ol-park.end{background:linear-gradient(160deg,#efe3c2,var(--tan));border-style:dashed;
+    border-color:var(--brown);box-shadow:none;padding:8px 12px}
+  .ol-park-name{font-weight:700;color:#fff7e6}
+  .ol-park.end .ol-park-name{color:var(--green)}
+  .ol-park-state{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.68rem;font-weight:800;
+    letter-spacing:.1em;text-transform:uppercase;color:#f2c14e}
+  .ol-park.end .ol-park-state{color:var(--rust)}
+  .ol-park .ol-answer{background:#fff7e6;border-color:var(--brown)}
+  .flow-outline .flow-step-badge{position:static;flex:0 0 auto;width:26px;height:26px;font-size:13px}
+  .flow-outline.has-selection li[data-flow-node]:not(.on-path)>.ol-q-row,
+  .flow-outline.has-selection li[data-flow-node]:not(.on-path)>.ol-park{opacity:.34}
+  .flow-outline li.on-path>.ol-park .flow-step-badge{display:grid}
+  .ol-park{scroll-margin-top:90px}
+  .flow-outline li.on-path>.ol-q-row .ol-answer,
+  .flow-outline li.on-path>.ol-park .ol-answer{background:var(--rust);border-color:var(--rust);color:#fff7e6}
+  .flow-outline li.on-path>.ol-q-row .flow-step-badge{display:grid}
+  .flow-outline li.on-path>.ol-park{border-color:var(--rust);border-width:2.5px;box-shadow:0 6px 16px rgba(179,85,46,.25)}
+  .flow-outline li.is-selected>.ol-park{background:var(--green);border-color:var(--gold);
+    box-shadow:0 0 0 3px var(--gold),0 8px 20px rgba(30,70,51,.35)}
+  .flow-outline li.is-selected .ol-park-name{color:#fff7e6}
+  .flow-outline li.is-selected .ol-park-state{color:#f2c14e}
+  /* path panel: overlays the poster so the chart keeps the whole screen */
+  .flow-panel{position:absolute;top:12px;right:12px;z-index:20;width:min(372px,calc(100% - 24px));
+    max-height:calc(100% - 24px);overflow:auto;background:rgba(255,250,240,.97);
+    border:1.5px solid var(--line);border-radius:20px;box-shadow:0 18px 44px rgba(43,33,24,.38);
+    padding:16px 18px 18px}
+  .flow-panel:not(.has-selection){display:none}
+  .flow-panel .panel-photo{display:block;width:100%;height:150px;object-fit:cover;border-radius:13px;
+    border:1.5px solid var(--line);margin-bottom:12px}
+  .flow-panel .panel-kicker{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.72rem;
+    font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:var(--rust);margin:0 28px 5px 0}
+  .flow-panel h3{margin:0;font-size:1.45rem;line-height:1.15;color:var(--green)}
+  .flow-panel .panel-state{font-family:ui-sans-system,-apple-system,"Segoe UI",sans-serif;font-size:.74rem;
+    font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:var(--rust);margin:6px 0 0}
+  .flow-panel .panel-blurb{margin:9px 0 0;line-height:1.5;color:var(--ink)}
+  .flow-panel .panel-note{margin:9px 0 0;color:var(--muted);line-height:1.5;font-size:.94rem}
+  .flow-panel .path-box{margin-top:15px;padding:13px 14px}
+  .flow-panel .result-actions{margin-top:15px}
+  .flow-panel .result-actions .btn{padding:9px 14px;min-height:42px;font-size:.87rem}
+  .panel-close{position:absolute;top:10px;right:10px;width:38px;height:38px;border-radius:50%;z-index:2;
+    border:1.5px solid var(--tan2);background:var(--cream);color:var(--brown);font-size:1.05rem;line-height:1}
+  @media(max-width:760px){
+    body.flow-wide .wrap{padding:8px 10px}
+    body.flow-wide header.top{margin-bottom:2px}
+    body.flow-wide .arrowhead,body.flow-wide h1{display:none}
+    body.flow-wide .credit{display:block;font-size:.84rem;margin:0}
+    body.flow-wide .toolbar{margin:0 0 8px}
+    .flow-intro{display:none}
+    .flow-title{font-size:1rem}
+    .flow-view-toggle button{padding:6px 11px;min-height:36px;font-size:.84rem}
+    .flow-controls{gap:6px;margin:7px 0 8px}
+    .flow-controls .btn{padding:7px 10px;min-height:38px;font-size:.83rem}
+    .flow-find{min-height:42px;flex-basis:170px}
+    .flow-panel{top:auto;bottom:10px;right:10px;left:10px;width:auto;max-height:56%}
+  }
+  @media(max-width:560px){
+    .tabs{flex-wrap:wrap;justify-content:center}
+    .tabs button{padding:9px 12px;font-size:.86rem}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .flow-node,.flow-edges path,.ol-park{transition:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <svg class="arrowhead" viewBox="0 0 46 56" aria-hidden="true">
+        <path d="M23 2 L42 8 V30 C42 43 34 50 23 54 C12 50 4 43 4 30 V8 Z" fill="#1e4633" stroke="#6b4226" stroke-width="2.5"/>
+        <circle cx="23" cy="15" r="4.5" fill="#f2c14e"/>
+        <path d="M8 36 L17 22 L23 30 L28 24 L38 36 Z" fill="#e8dcc0"/>
+        <path d="M14 44 l3-7 3 7 Z M26 44 l3-7 3 7 Z" fill="#5b7a4a"/>
+        <path d="M10 47 h26" stroke="#c98f2e" stroke-width="2.4" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <p class="kicker">Answer a few questions, get a park</p>
+        <h1>Do you want to visit a National Park?</h1>
+        <p class="credit">Interactive version of the flowchart
+          <a href="https://www.reddit.com/r/nationalparks/s/jQN4cPgoAt" target="_blank" rel="noopener">&ldquo;US National Park Decision Flowchart&rdquo; by u/Laiheuhsa on r/nationalparks</a>
+          (posted Dec 28, 2026).</p>
+      </div>
+    </div>
+    <div class="count-pill">64 national parks + 1 beloved impostor</div>
+  </header>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button id="tab-picker" role="tab" aria-selected="true">Park picker</button>
+      <button id="tab-explore" role="tab" aria-selected="false">Explore all 65</button>
+      <button id="tab-flow" role="tab" aria-selected="false">Flowchart</button>
+    </div>
+    <div class="tools" id="picker-tools">
+      <button class="btn" id="btn-back" disabled>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+        Back</button>
+      <button class="btn" id="btn-restart">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg>
+        Restart</button>
+    </div>
+  </div>
+
+  <!-- ============ PICKER ============ -->
+  <section id="view-picker" aria-label="Park picker">
+    <div class="progress-row">
+      <span id="progress-answered"><strong>0</strong> questions answered</span>
+      <span id="progress-possible"><strong>65</strong> destinations still possible</span>
+    </div>
+    <div class="bar" aria-hidden="true"><i id="progress-bar"></i></div>
+    <ul class="crumbs" id="crumbs" aria-label="Your answers so far"></ul>
+    <div id="stage" aria-live="polite"></div>
+  </section>
+
+  <!-- ============ EXPLORE ============ -->
+  <section id="view-explore" class="hidden" aria-label="Explore all destinations">
+    <div class="explore-head">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.8-3.8"/></svg>
+        <input id="search" type="search" placeholder="Search parks or states&hellip;" aria-label="Search parks or states" />
+      </label>
+      <div class="filters" role="group" aria-label="Filter by visited">
+        <button data-filter="all" aria-pressed="true">All 65</button>
+        <button data-filter="been" aria-pressed="false">I&rsquo;ve been</button>
+        <button data-filter="notyet" aria-pressed="false">Not yet</button>
+      </div>
+    </div>
+    <p class="visited-summary" id="visited-summary"></p>
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="explore-empty">No destinations match that search. Try a park name or a state.</div>
+  </section>
+
+  <!-- ============ FLOWCHART ============ -->
+  <section id="view-flow" class="hidden" aria-label="Flowchart">
+    <div class="flow-head">
+      <div>
+        <h2 class="flow-title">The whole flowchart, poster-style</h2>
+        <p class="flow-intro">Recreated from
+          <a href="https://www.reddit.com/r/nationalparks/s/jQN4cPgoAt" target="_blank" rel="noopener">u/Laiheuhsa&rsquo;s
+          &ldquo;US National Park Decision Flowchart&rdquo; on r/nationalparks</a> &mdash;
+          the whole chart fits one screen. Hover or tap any park photo and its route lights up; drag to pan, pinch or +/&minus; to zoom.</p>
+      </div>
+      <div class="flow-view-toggle" role="group" aria-label="Flowchart layout">
+        <button id="flow-view-chart" aria-pressed="true">Poster</button>
+        <button id="flow-view-outline" aria-pressed="false">Outline</button>
+      </div>
+    </div>
+
+    <div class="flow-controls">
+      <label class="flow-find"><span>Find a park</span>
+        <select id="flow-find" aria-label="Find a park in the flowchart">
+          <option value="">Choose a park&hellip;</option>
+        </select>
+      </label>
+      <button class="btn" id="flow-clear">Clear highlight</button>
+      <div class="flow-zoom" id="flow-zoom-controls">
+        <button class="btn" id="zoom-out" aria-label="Zoom out">&minus;</button>
+        <span id="zoom-label" aria-live="polite">100%</span>
+        <button class="btn" id="zoom-in" aria-label="Zoom in">+</button>
+        <button class="btn" id="zoom-fit">Fit whole chart</button>
+        <button class="btn" id="zoom-start">Go to start</button>
+      </div>
+    </div>
+
+    <div class="flow-main">
+      <div id="flow-viewport" class="flow-viewport" aria-label="Flowchart poster. Drag to pan, pinch or use the zoom buttons to zoom.">
+        <div id="flow-canvas" class="flow-canvas"></div>
+        <p class="flow-hint" id="flow-chart-hint">Whole poster fits the screen &mdash; drag to pan, pinch or +/&minus; to zoom in on the trails.</p>
+      </div>
+      <div id="flow-outline" class="flow-outline hidden"></div>
+      <aside class="flow-panel" id="flow-panel" aria-live="polite"></aside>
+    </div>
+  </section>
+
+  <footer>
+    <p>Adapted from the r/nationalparks chart, Version 1.0 (2026.12), arranged by L&auml;husa.
+       Two labels hidden under the Reddit logo were reconstructed.
+       <span id="validation-note"></span></p>
+    <p>Also on GitHub Pages:
+      <a href="https://harikrishnad1997.github.io/regional_stamp_generator/national-park-picker/" target="_blank" rel="noopener">this picker</a>
+      and the <a href="https://harikrishnad1997.github.io/regional_stamp_generator/" target="_blank" rel="noopener">Passport Stamp Maker</a>.
+      Park details link to the official National Park Service pages. Park photos are the official NPS park banner images (Cahokia Mounds and Kings Canyon via Wikimedia Commons).</p>
+  </footer>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   Data: the exact decision tree from the chart.
+   Parks dict: id -> [name, state/territory, nps code (or URL), scene, blurb]
+   ================================================================ */
+var PARKS = {
+  "hawaii-volcanoes":["Hawai\u02bbi Volcanoes","Hawai\u02bbi","havo","volcano","Active lava, steam vents, and a caldera you can watch change in real time."],
+  "haleakala":["Haleakal\u0101","Hawai\u02bbi","hale","volcano","A dormant shield volcano with a vast crater and sunrise above a sea of clouds."],
+  "dry-tortugas":["Dry Tortugas","Florida","drto","tropical","A brick sea fort and shipwrecks on coral islands, 70 miles out in the Gulf."],
+  "virgin-islands":["Virgin Islands","U.S. Virgin Islands","viis","tropical","White-sand beaches, turquoise bays, and snorkeling over coral on St. John."],
+  "american-samoa":["National Park of American Samoa","American Samoa","npsa","tropical","Steep green volcanic ridges dropping straight into the South Pacific."],
+  "biscayne":["Biscayne","Florida","bisc","tropical","A park that is 95% water: coral reefs, mangroves, and shipwreck trails."],
+  "channel-islands":["Channel Islands","California","chis","coast","Five wild, roadless islands off the California coast, reached only by boat."],
+  "voyageurs":["Voyageurs","Minnesota","voya","lake","A watery borderland of lakes and pine forest, explored by boat and canoe."],
+  "isle-royale":["Isle Royale","Michigan","isro","lake","A remote Lake Superior island of wolves, moose, and multi-day backpacking."],
+  "kobuk-valley":["Kobuk Valley","Alaska","kova","arctic","Giant sand dunes and caribou crossings above the Arctic Circle, with no roads in."],
+  "denali":["Denali","Alaska","dena","arctic","North America\u2019s tallest peak, with grizzlies, moose, and caribou along one park road."],
+  "wrangell-st-elias":["Wrangell\u2013St. Elias","Alaska","wrst","arctic","The largest national park of all: massive peaks, glaciers, and true remoteness."],
+  "lake-clark":["Lake Clark","Alaska","lacl","arctic","Rainforest, volcanoes, turquoise lakes, and brown bears fishing for salmon."],
+  "katmai":["Katmai","Alaska","katm","arctic","Brooks Falls, where brown bears stand in the river and catch leaping salmon."],
+  "gates-of-the-arctic":["Gates of the Arctic","Alaska","gaar","arctic","Pure wilderness north of the Arctic Circle: no roads, no trails, no facilities."],
+  "kenai-fjords":["Kenai Fjords","Alaska","kefj","arctic","Glaciers calving into fjords, reachable by road from Seward."],
+  "glacier-bay":["Glacier Bay","Alaska","glba","arctic","Tidewater glaciers, fjords, and whales in a vast marine wilderness."],
+  "new-river-gorge":["New River Gorge","West Virginia","neri","forest","A deep, bridge-spanned gorge with whitewater and sandstone cliffs."],
+  "shenandoah":["Shenandoah","Virginia","shen","forest","Blue Ridge ridgelines and waterfalls along the easygoing Skyline Drive."],
+  "great-smoky-mountains":["Great Smoky Mountains","Tennessee / North Carolina","grsm","forest","Layered blue ridges, old-growth forest, and mist in every hollow."],
+  "olympic":["Olympic","Washington","olym","forest","Rainforest, glacier-capped peaks, and wild Pacific beaches in one park."],
+  "mount-rainier":["Mount Rainier","Washington","mora","mountain","A glacier-draped volcano ringed by wildflower meadows."],
+  "glacier":["Glacier","Montana","glac","mountain","The Going-to-the-Sun Road, alpine lakes, and the Crown of the Continent."],
+  "rocky-mountain":["Rocky Mountain","Colorado","romo","mountain","Trail Ridge Road over the tundra, with elk in the valleys below."],
+  "grand-teton":["Grand Teton","Wyoming","grte","mountain","Jagged peaks rising straight from the valley floor, mirrored in lakes."],
+  "north-cascades":["North Cascades","Washington","noca","mountain","Jagged, glacier-covered peaks and deep quiet, far from the crowds."],
+  "yellowstone":["Yellowstone","Wyoming / Montana / Idaho","yell","volcano","Geysers, hot springs, bison, and wolves in the world\u2019s first national park."],
+  "lassen-volcanic":["Lassen Volcanic","California","lavo","volcano","Bubbling mud pots and steam vents beneath a quiet volcanic peak."],
+  "great-basin":["Great Basin","Nevada","grba","mountain","Ancient bristlecone pines and a marble cave in Nevada\u2019s high desert."],
+  "sequoia":["Sequoia","California","seki","forest","The largest trees on Earth, including the General Sherman Tree."],
+  "kings-canyon":["Kings Canyon","California","seki","canyon","A glacier-carved granite canyon deeper than the Grand Canyon, with giant sequoias."],
+  "guadalupe-mountains":["Guadalupe Mountains","Texas","gumo","desert","The highest point in Texas and a fossil reef turned to stone."],
+  "chiricahua":["Chiricahua","Arizona","chir","desert","Balanced rhyolite hoodoos in the Wonderland of Rocks \u2014 America\u2019s newest national park, designated in October 2026."],
+  "crater-lake":["Crater Lake","Oregon","crla","lake","The deepest lake in the U.S., impossibly blue inside a collapsed volcano."],
+  "black-canyon":["Black Canyon of the Gunnison","Colorado","blca","canyon","Sheer, dark walls plunging to a roaring river far below."],
+  "yosemite":["Yosemite","California","yose","canyon","Granite cliffs, giant waterfalls, and the valley that started it all."],
+  "death-valley":["Death Valley","California / Nevada","deva","desert","The hottest, driest, lowest place in North America, in pastel badlands."],
+  "white-sands":["White Sands","New Mexico","whsa","desert","Waves of pure white gypsum dunes you can sled down."],
+  "great-sand-dunes":["Great Sand Dunes","Colorado","grsa","desert","The tallest dunes in North America, piled against the Sangre de Cristo peaks."],
+  "capitol-reef":["Capitol Reef","Utah","care","canyon","A 100-mile wrinkle in the earth: cliffs, domes, and orchards in the desert."],
+  "badlands":["Badlands","South Dakota","badl","desert","Striped, eroded buttes and fossil beds above mixed-grass prairie."],
+  "arches":["Arches","Utah","arch","desert","Over 2,000 natural stone arches glowing red at sunset."],
+  "pinnacles":["Pinnacles","California","pinn","desert","Volcanic spires, talus caves, and California condors overhead."],
+  "bryce-canyon":["Bryce Canyon","Utah","brca","canyon","An amphitheater of orange hoodoos, best at sunrise."],
+  "zion":["Zion","Utah","zion","canyon","Towering sandstone walls and the Virgin River walk through the Narrows."],
+  "big-bend":["Big Bend","Texas","bibe","desert","Desert, mountains, and the Rio Grande in one huge, remote bend of Texas."],
+  "grand-canyon":["Grand Canyon","Arizona","grca","canyon","A mile deep and 277 miles long \u2014 the canyon every other canyon is measured against."],
+  "canyonlands":["Canyonlands","Utah","cany","canyon","A maze of canyons carved by the Green and Colorado rivers, far quieter than its famous neighbor."],
+  "redwood":["Redwood","California","redw","forest","The tallest trees on Earth, in misty old-growth groves by the Pacific."],
+  "everglades":["Everglades","Florida","ever","wetland","A slow river of grass: alligators, manatees, and endless subtropical marsh."],
+  "congaree":["Congaree","South Carolina","cong","wetland","A swampy floodplain forest of champion old-growth trees."],
+  "indiana-dunes":["Indiana Dunes","Indiana","indu","lake","Sand dunes, marsh, and prairie on the southern shore of Lake Michigan."],
+  "acadia":["Acadia","Maine","acad","coast","Granite peaks meeting the Atlantic, with the first sunrise in the U.S."],
+  "hot-springs":["Hot Springs","Arkansas","hosp","forest","Historic bathhouses over thermal springs in the Ouachita Mountains."],
+  "cuyahoga-valley":["Cuyahoga Valley","Ohio","cuva","forest","Waterfalls, a scenic railroad, and canal history between Cleveland and Akron."],
+  "carlsbad-caverns":["Carlsbad Caverns","New Mexico","cave","cave","A huge underground chamber \u2014 the Big Room \u2014 and evening bat flights."],
+  "mammoth-cave":["Mammoth Cave","Kentucky","maca","cave","The longest known cave system on Earth, with rivers running through the dark."],
+  "wind-cave":["Wind Cave","South Dakota","wica","cave","A dry cave famous for rare boxwork formations, under open prairie."],
+  "gateway-arch":["Gateway Arch","Missouri","jeff","history","The 630-foot stainless Arch on the Mississippi riverfront in St. Louis."],
+  "mesa-verde":["Mesa Verde","Colorado","meve","history","Ancestral Pueblo cliff dwellings tucked under sandstone alcoves."],
+  "cahokia-mounds":["Cahokia Mounds","Illinois","https://cahokiamounds.org/","history","The great earthen mounds of a pre-Columbian city that once rivaled London in size."],
+  "theodore-roosevelt":["Theodore Roosevelt","North Dakota","thro","plains","Badlands and prairie where a young Roosevelt found his conservation calling."],
+  "petrified-forest":["Petrified Forest","Arizona","pefo","desert","Rainbow-colored stone logs scattered across the Painted Desert."],
+  "saguaro":["Saguaro","Arizona","sagu","desert","Forests of giant saguaro cacti in the Sonoran Desert."],
+  "joshua-tree":["Joshua Tree","California","jotr","desert","Twisted Joshua trees and sculpted boulders where two deserts meet."]
+};
+var CAHOKIA = "cahokia-mounds";
+
+/* Tree builders: Q(question, [[label, sub, next], ...]); P(parkId); END = state-parks ending */
+function Q(q, opts){ return {q:q, options:opts.map(function(o){return {label:o[0], sub:o[1]||"", next:o[2]};})}; }
+function P(id){ return {park:id}; }
+var END_STATE = {end:"state"};
+
+var TREE = Q("Do you want to visit a National Park?", [
+  ["Yes","Start the flowchart.", Q("Do you want to drive there from the Lower 48?", [
+    ["Yes","Road-trip territory.", Q("Which mountain\u2013forest combo do you want?", [
+      ["Mountains + forest","Both, please.", Q("Do you want pine or broadleaf forest?", [
+        ["Broadleaf","Oaks, maples, and fall color.", Q("Do you want a long or short visit?", [
+          ["Short","A quick hit of scenery.", P("new-river-gorge")],
+          ["Long","Settle in for a while.", Q("Do you want it to be more or less accessible?", [
+            ["More","Easy to reach and get around.", P("shenandoah")],
+            ["Less","A little more tucked away.", P("great-smoky-mountains")]
+          ])]
+        ])],
+        ["Pine","Evergreens and high country.", Q("Do you want glaciers?", [
+          ["Yes","Ice on the peaks.", Q("Do you want rainforest?", [
+            ["Yes","Moss, ferns, and drizzle.", Q("Do you want a long or short visit?", [
+              ["Long","Give it several days.", P("olympic")],
+              ["Short","A focused trip.", P("mount-rainier")]
+            ])],
+            ["No","Drier alpine air.", Q("Do you want a road across the top?", [
+              ["Yes","Drive the high country.", Q("Do you want to feel like you might drive off a cliff?", [
+                ["Yes","Thrilling drop-offs.", P("glacier")],
+                ["No","High, but calmer.", P("rocky-mountain")]
+              ])],
+              ["No","Keep the road in the valley.", Q("Do you want it to be more or less accessible?", [
+                ["More","Easy to reach and get around.", P("grand-teton")],
+                ["Less","A little more tucked away.", P("north-cascades")]
+              ])]
+            ])]
+          ])],
+          ["No","No ice required.", Q("Do you want active volcanism?", [
+            ["Yes","Steam, geysers, and heat.", Q("Do you want it to be more or less famous?", [
+              ["More","The headliner.", P("yellowstone")],
+              ["Less","The quieter sibling.", P("lassen-volcanic")]
+            ])],
+            ["No","Geologically calm.", Q("Do you want a special type of forest?", [
+              ["Yes","Trees with a story.", Q("Do you want it to be big or (extra) ancient?", [
+                ["Ancient","Older than the pyramids.", P("great-basin")],
+                ["Big","Truly enormous trees.", Q("Do you want to focus on trees or mountains?", [
+                  ["Trees","The giants themselves.", P("sequoia")],
+                  ["Mountains","Peaks and deep canyon.", P("kings-canyon")]
+                ])]
+              ])],
+              ["No","Classic pine forest is fine.", Q("Do you want desert?", [
+                ["Yes","Dry country.", Q("Do you want stagecoaches or hoodoos?", [
+                  ["Stagecoaches","Butterfield Trail history.", P("guadalupe-mountains")],
+                  ["Hoodoos","Balanced rock towers.", P("chiricahua")]
+                ])],
+                ["No","Greener, please.", Q("Do you want a canyon?", [
+                  ["No","Something else entirely.", P("crater-lake")],
+                  ["Yes","Walls of rock.", Q("Do you want a river?", [
+                    ["Yes","Water at the bottom.", P("black-canyon")],
+                    ["No","A valley of granite.", P("yosemite")]
+                  ])]
+                ])]
+              ])]
+            ])]
+          ])]
+        ])]
+      ])],
+      ["Mountains, no forest","Bare rock and big sky.", Q("Where are the mountains?", [
+        ["Far","Out in the remote desert.", Q("Do you want to focus on sand?", [
+          ["No","Rock, salt, and extremes.", P("death-valley")],
+          ["Yes","Dunes for days.", Q("Do you want white or brown sand?", [
+            ["White","Bright gypsum dunes.", P("white-sands")],
+            ["Brown","Golden dune fields.", P("great-sand-dunes")]
+          ])]
+        ])],
+        ["Near","Closer to the action.", Q("Do you want more canyons or rock formations?", [
+          ["Both equally","Why choose?", P("capitol-reef")],
+          ["Rock formations","Shapes in stone.", Q("Do you want them to be more vertical or horizontal?", [
+            ["Horizontal","Layered and sprawling.", Q("Do you prefer stripes or curves?", [
+              ["Stripes","Banded badland layers.", P("badlands")],
+              ["Curves","Graceful stone spans.", P("arches")]
+            ])],
+            ["Vertical","Towers and spires.", Q("Do you want pinnacles or hoodoos?", [
+              ["Pinnacles","Volcanic spires.", P("pinnacles")],
+              ["Hoodoos","Orange rock spires.", P("bryce-canyon")]
+            ])]
+          ])],
+          ["Canyons","Deep cuts in the earth.", Q("Do you want them to be more or less barren?", [
+            ["Less","Some green in the canyon.", Q("Do you want it to be more or less accessible?", [
+              ["More","Easy to reach and get around.", P("zion")],
+              ["Less","A little more tucked away.", P("big-bend")]
+            ])],
+            ["More","Stark and spare.", Q("Do you want it to be more or less famous?", [
+              ["More","The headliner.", P("grand-canyon")],
+              ["Less","The quieter sibling.", P("canyonlands")]
+            ])]
+          ])]
+        ])]
+      ])],
+      ["Forest, no mountains","Trees without the climb.", Q("Do you want a special type of forest?", [
+        ["Yes","Trees with a story.", Q("Do you want it to be big or swampy?", [
+          ["Big","The tallest trees on Earth.", P("redwood")],
+          ["Swampy","Water among the trees.", Q("Do you want it to be coastal?", [
+            ["Yes","Where land meets sea.", P("everglades")],
+            ["No","Inland floodplain.", P("congaree")]
+          ])]
+        ])],
+        ["No","Classic forest is fine.", Q("Do you want it to be coastal?", [
+          ["Yes","Shoreline scenery.", Q("Do you want a lake or an ocean?", [
+            ["Lake","Great Lakes shoreline.", P("indiana-dunes")],
+            ["Ocean","Atlantic coast.", P("acadia")]
+          ])],
+          ["No","Inland, please.", Q("Do you prefer hot springs or history?", [
+            ["Hot springs","Soak in the story.", P("hot-springs")],
+            ["History","Canals and railroads.", P("cuyahoga-valley")]
+          ])]
+        ])]
+      ])],
+      ["Neither","No mountains, no forest.", Q("Do you want caves?", [
+        ["Yes","Underground, please.", Q("How do you want your caves?", [
+          ["Big","Vast underground rooms.", P("carlsbad-caverns")],
+          ["Wet","Rivers in the dark.", P("mammoth-cave")],
+          ["Dry","Delicate stone lacework.", P("wind-cave")]
+        ])],
+        ["No","Stay above ground.", Q("Do you want to focus on buildings?", [
+          ["Yes","Human-made wonders.", Q("Do you want them to be ancient or modern?", [
+            ["Modern","Stainless steel icon.", P("gateway-arch")],
+            ["Ancient","Centuries old.", Q("Do you want them to be standing or gone?", [
+              ["Standing","Still there to walk through.", P("mesa-verde")],
+              ["Gone","Traces of a great city.", P("cahokia-mounds")]
+            ])]
+          ])],
+          ["No","Nature, but not trees.", Q("Do you want dead trees or not trees?", [
+            ["Dead trees","Fossilized or fire-scarred.", Q("Do you prefer plains or desert?", [
+              ["Plains","Prairie and badlands.", P("theodore-roosevelt")],
+              ["Desert","Stone logs in painted hills.", P("petrified-forest")]
+            ])],
+            ["Not trees","Desert plants instead.", Q("Do you want cactus or yucca?", [
+              ["Cactus","Giant saguaros.", P("saguaro")],
+              ["Yucca","Twisted Joshua trees.", P("joshua-tree")]
+            ])]
+          ])]
+        ])]
+      ])]
+    ])],
+    ["No","Fly, boat, or bush plane.", Q("Do you want something tropical?", [
+      ["Yes","Warm water and palms.", Q("Do you want volcanoes?", [
+        ["Yes","Fire mountains.", Q("Are these volcanoes active or dormant?", [
+          ["Active","Erupting right now.", P("hawaii-volcanoes")],
+          ["Dormant","Sleeping giant.", P("haleakala")]
+        ])],
+        ["No","Calm islands instead.", Q("Do you want forts and shipwrecks?", [
+          ["Yes","History in the harbor.", P("dry-tortugas")],
+          ["No","Just the island life.", Q("Do you want beaches?", [
+            ["Yes","Sand and snorkeling.", P("virgin-islands")],
+            ["No","Something wilder.", Q("Mountains or reefs?", [
+              ["Mountains","Green ridges to the sea.", P("american-samoa")],
+              ["Reefs","Mostly underwater.", P("biscayne")]
+            ])]
+          ])]
+        ])]
+      ])],
+      ["No","Cooler latitudes.", Q("Do you want something arctic?", [
+        ["No","Temperate, but off the road grid.", Q("Do you want forests?", [
+          ["No","Open island country.", P("channel-islands")],
+          ["Yes","Pines and lakes.", Q("Do you like multi-day hikes?", [
+            ["No","Day trips by boat.", P("voyageurs")],
+            ["Yes","Backpack the island.", P("isle-royale")]
+          ])]
+        ])],
+        ["Yes","Alaska calling.", Q("How tall do you want your mountains?", [
+          ["Small","Modest heights, vast tundra.", P("kobuk-valley")],
+          ["Tall","Serious peaks.", Q("Do you want brown bears?", [
+            ["More","Bears, please.", Q("Do you want rainforest?", [
+              ["Yes","Coastal rainforest.", P("lake-clark")],
+              ["No","Open bear country.", P("katmai")]
+            ])],
+            ["Less","Fewer bears, please.", Q("Do you want fjords?", [
+              ["No","Inland wilderness.", P("gates-of-the-arctic")],
+              ["Yes","Glaciers meet the sea.", Q("Do you want it to be reachable by car?", [
+                ["Yes","Drive to the fjords.", P("kenai-fjords")],
+                ["No","Boat or plane only.", P("glacier-bay")]
+              ])]
+            ])]
+          ])],
+          ["Huge","The biggest of the big.", Q("Do you want easier wildlife viewing?", [
+            ["Yes","Wildlife along the road.", P("denali")],
+            ["No","Earn every sighting.", P("wrangell-st-elias")]
+          ])]
+        ])]
+      ])]
+    ])]
+  ])],
+  ["No","Fair enough.", END_STATE]
+]);
+
+/* ---------- validation + derived data ---------- */
+function collect(node, path, out){
+  if(node.park){ out.push({id:node.park, path:path}); return out; }
+  if(node.end){ out.push({id:"__state__", path:path}); return out; }
+  node.options.forEach(function(o){
+    collect(o.next, path.concat([{q:node.q, a:o.label}]), out);
+  });
+  return out;
+}
+var ENDPOINTS = collect(TREE, [], []);
+var PARK_ENDPOINTS = ENDPOINTS.filter(function(e){ return e.id !== "__state__"; });
+var seen = {}, dupes = [];
+PARK_ENDPOINTS.forEach(function(e){ if(seen[e.id]) dupes.push(e.id); seen[e.id] = true; });
+var PATH_BY_ID = {};
+PARK_ENDPOINTS.forEach(function(e){ PATH_BY_ID[e.id] = e.path; });
+var VALID = PARK_ENDPOINTS.length === 65 && dupes.length === 0 &&
+  Object.keys(PARKS).length === 65 &&
+  PARK_ENDPOINTS.every(function(e){ return !!PARKS[e.id]; });
+
+function countUnder(node){
+  if(node.park) return 1;
+  if(node.end) return 0;
+  return node.options.reduce(function(s,o){ return s + countUnder(o.next); }, 0);
+}
+function parkPhoto(id){ return "assets/parks/" + id + ".jpg"; }
+function parkUrl(id){
+  var code = PARKS[id][2];
+  return code.indexOf("http") === 0 ? code : "https://www.nps.gov/" + code + "/";
+}
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+
+/* ---------- scenic SVG (authored gradients + silhouettes) ---------- */
+var SCENES = {
+  volcano:["#f7c873","#e07a4a","#7a3b2e","#40231f"],
+  tropical:["#bfe8dd","#5fb8a6","#1e6b5e","#0f4038"],
+  arctic:["#dcecf5","#9fc3d9","#4a7396","#243d55"],
+  forest:["#e9eec9","#9db87a","#3f6b3a","#1e4633"],
+  mountain:["#f2ddae","#c9a86a","#6b6a4a","#33402e"],
+  desert:["#fbe3b8","#eba96b","#b3552e","#6e3220"],
+  canyon:["#f7d9a8","#e0955a","#9c4a2e","#55281c"],
+  coast:["#cfe6ef","#7fb3c8","#38617e","#1d3a4d"],
+  lake:["#d8ecd9","#8fc1a0","#3d7a5c","#1e4633"],
+  wetland:["#e6efc4","#a9bf72","#55703c","#2c4426"],
+  cave:["#e8d9b8","#b89a68","#6b4e2e","#33241a"],
+  history:["#f2e2bc","#d9b878","#8a6a3e","#4a3a24"],
+  plains:["#f7e7ba","#ddb96e","#8a7a3e","#4d4426"]
+};
+var sceneSeq = 0;
+function sceneSVG(scene, label){
+  var c = SCENES[scene] || SCENES.mountain;
+  sceneSeq++;
+  var gid = "g" + sceneSeq;
+  var trees = "";
+  [70,120,470,525].forEach(function(x,i){
+    var h = 34 + (i%2)*16;
+    trees += '<path d="M'+x+' 150 l'+(h*0.32)+' '+(-h)+' l'+(h*0.32)+' '+h+' Z" fill="'+c[3]+'" opacity=".85"/>';
+  });
+  var extra = "";
+  if(scene === "tropical" || scene === "coast" || scene === "lake" || scene === "wetland"){
+    extra = '<path d="M0 128 Q75 116 150 128 T300 128 T450 128 T600 128 V160 H0 Z" fill="'+c[2]+'" opacity=".55"/>';
+  } else if(scene === "cave"){
+    extra = '<path d="M255 160 v-52 a45 45 0 0 1 90 0 v52 Z" fill="'+c[3]+'"/>';
+  } else if(scene === "volcano"){
+    extra = '<path d="M300 34 q10 14 -2 26 q-10 -12 2 -26" fill="#fff3d6" opacity=".9"/>';
+  }
+  return '<svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice" role="img" aria-label="'+esc(label||"")+'">'
+    + '<defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="0" y2="1">'
+    + '<stop offset="0" stop-color="'+c[0]+'"/><stop offset=".55" stop-color="'+c[1]+'"/><stop offset="1" stop-color="'+c[2]+'"/>'
+    + '</linearGradient></defs>'
+    + '<rect width="600" height="160" fill="url(#'+gid+')"/>'
+    + '<circle cx="492" cy="38" r="21" fill="#fff3d6" opacity=".95"/>'
+    + '<path d="M0 160 L120 62 L205 118 L300 40 L395 116 L470 70 L600 160 Z" fill="'+c[2]+'" opacity=".8"/>'
+    + '<path d="M262 74 L300 40 L338 74 L318 66 L300 80 L282 66 Z" fill="#fffaf0" opacity=".9"/>'
+    + '<path d="M0 160 L170 104 L320 146 L450 108 L600 160 Z" fill="'+c[3]+'"/>'
+    + extra + trees + '</svg>';
+}
+
+/* ---------- state ---------- */
+var mode = "picker";           // "picker" | "explore"
+var path = [];                 // [{node, optionIndex}] answers given
+var current = TREE;            // current node (question or endpoint)
+var visited = {};              // id -> true (this session)
+var exploreFilter = "all";
+var exploreDetail = null;      // park id shown from explore, or null
+var expandedPaths = {};        // park id -> true when its in-card path is open
+
+var $ = function(id){ return document.getElementById(id); };
+var stage = $("stage");
+
+function visitedCount(){
+  return Object.keys(visited).filter(function(id){ return visited[id] && id !== CAHOKIA; }).length;
+}
+function answerPath(){
+  return path.map(function(step){
+    return {q: step.node.q, a: step.node.options[step.optionIndex].label};
+  });
+}
+
+/* ---------- picker rendering ---------- */
+function renderProgress(){
+  var remaining = countUnder(current);
+  $("progress-answered").innerHTML = "<strong>" + path.length + "</strong> question" + (path.length===1?"":"s") + " answered";
+  $("progress-possible").innerHTML = current.park
+    ? "<strong>1</strong> destination found"
+    : current.end
+      ? "<strong>0</strong> national parks \u2014 and that\u2019s OK"
+      : "<strong>" + remaining + "</strong> destination" + (remaining===1?"":"s") + " still possible";
+  var pct = remaining <= 1 ? 100 : Math.round((1 - Math.log(remaining)/Math.log(65)) * 100);
+  $("progress-bar").style.width = pct + "%";
+  $("btn-back").disabled = path.length === 0;
+
+  var crumbs = $("crumbs");
+  if(path.length === 0){
+    crumbs.innerHTML = '<li class="crumbs-empty">Your answers will appear here \u2014 tap one to jump back.</li>';
+    return;
+  }
+  crumbs.innerHTML = path.map(function(step, i){
+    return '<li>' + (i>0 ? '<span class="sep" aria-hidden="true">\u203a</span>' : '')
+      + '<button class="chip" data-jump="' + i + '" title="Jump back to: ' + esc(step.node.q) + '">'
+      + '<span class="n">' + (i+1) + '</span>' + esc(step.node.options[step.optionIndex].label)
+      + '</button></li>';
+  }).join("");
+  Array.prototype.forEach.call(crumbs.querySelectorAll("[data-jump]"), function(btn){
+    btn.addEventListener("click", function(){ jumpTo(parseInt(btn.getAttribute("data-jump"), 10)); });
+  });
+}
+
+function renderQuestion(){
+  var opts = current.options;
+  var html = '<div class="card">'
+    + '<p class="q-label">Question ' + (path.length + 1) + '</p>'
+    + '<h2 class="question" tabindex="-1" id="q-heading">' + esc(current.q) + '</h2>'
+    + '<p class="q-hint">Pick the answer that sounds most like your trip.</p>'
+    + '<div class="answers' + (opts.length===4 ? " four" : "") + '">'
+    + opts.map(function(o, i){
+        var n = countUnder(o.next);
+        var countLabel = o.next.end ? "The state &amp; local parks ending"
+          : n === 1 ? "Leads straight to 1 destination"
+          : "Keeps " + n + " destinations in play";
+        return '<button class="answer" data-answer="' + i + '">'
+          + '<span class="num" aria-hidden="true">' + (i+1) + '</span>'
+          + '<span><span class="a-label">' + esc(o.label) + '</span>'
+          + (o.sub ? '<span class="a-sub">' + esc(o.sub) + '</span>' : '')
+          + '<span class="a-count">' + countLabel + '</span></span></button>';
+      }).join("")
+    + '</div>'
+    + '<p class="keys-hint">Keyboard: press <kbd>1</kbd>\u2013<kbd>' + opts.length + '</kbd> to answer, <kbd>\u2190</kbd> to go back.</p>'
+    + '</div>';
+  stage.innerHTML = html;
+  Array.prototype.forEach.call(stage.querySelectorAll("[data-answer]"), function(btn){
+    btn.addEventListener("click", function(){ choose(parseInt(btn.getAttribute("data-answer"), 10)); });
+  });
+}
+
+function pathStepsHTML(steps, tappable){
+  return '<ol class="path-steps">'
+    + steps.map(function(s, i){
+        var inner = '<span class="step-n" aria-hidden="true"></span>'
+          + '<span><span class="step-q">' + esc(s.q) + '</span>'
+          + '<span class="step-a">' + esc(s.a) + '</span>'
+          + (tappable ? '<span class="step-jump">Tap to jump back to this question</span>' : '')
+          + '</span>';
+        return '<li>' + (tappable
+          ? '<button type="button" class="path-step" data-jump-step="' + i + '" '
+            + 'aria-label="Step ' + (i+1) + ': ' + esc(s.q) + ' You answered ' + esc(s.a)
+            + '. Jump back to this question.">' + inner + '</button>'
+          : '<div class="path-step">' + inner + '</div>')
+          + '</li>';
+      }).join("")
+    + '</ol>';
+}
+function pathListHTML(steps, tappable, title){
+  return '<div class="path-box"><h3>' + esc(title || "Path to get it") + '</h3>'
+    + (tappable
+        ? '<p class="path-hint">Every question you answered, in order. Tap any step to jump back '
+          + 'to that question and take a different fork.</p>'
+        : '<p class="path-hint">The exact sequence of flowchart questions and answers that leads to this park.</p>')
+    + pathStepsHTML(steps, tappable)
+    + '</div>';
+}
+
+function whyLine(id, steps){
+  var last = steps.length ? steps[steps.length-1].a : "";
+  var blurb = PARKS[id][4];
+  if(!steps.length) return blurb;
+  return "You landed here by choosing \u201c" + last + "\u201d \u2014 " +
+    blurb.charAt(0).toLowerCase() + blurb.slice(1);
+}
+
+function resultHTML(id, steps, fromExplore){
+  var p = PARKS[id];
+  var isCahokia = id === CAHOKIA;
+  var been = !!visited[id];
+  var lastStep = path.length ? path[path.length-1] : null;
+  var canFlip = !fromExplore && lastStep && lastStep.node.options.length >= 2;
+  var flipLabel = lastStep && lastStep.node.options.length === 2
+    ? "Flip the last answer" : "Try the next fork";
+  return '<div class="card">'
+    + '<p class="q-label">' + (fromExplore ? "From the explore list" : "Your park") + '</p>'
+    + '<div class="result-hero"><img src="' + parkPhoto(id) + '" alt="Photo of ' + esc(p[0]) + '"></div>'
+    + '<p class="result-state">' + esc(p[1]) + (isCahokia ? " \u00b7 State Historic Site" : " \u00b7 National Park") + '</p>'
+    + '<h2 class="park-name" tabindex="-1" id="q-heading">' + esc(p[0]) + '</h2>'
+    + '<p class="why">' + esc(whyLine(id, steps)) + '</p>'
+    + (isCahokia
+        ? '<div class="impostor"><strong>The beloved impostor:</strong> Cahokia Mounds is an Illinois '
+          + 'state historic site and a UNESCO World Heritage Site \u2014 not a designated national park. '
+          + 'The chart includes it anyway, and honestly, it earns its place.</div>'
+        : '')
+    + pathListHTML(steps, !fromExplore, fromExplore ? "Path to get it" : "How you got here \u2014 path to this park")
+    + '<div class="result-actions">'
+    +   '<a class="btn primary" href="' + parkUrl(id) + '" target="_blank" rel="noopener">'
+    +     (isCahokia ? "Visit cahokiamounds.org" : "Official NPS page")
+    +     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>'
+    +   '<button class="btn visited-btn" data-visited="' + id + '" aria-pressed="' + been + '">'
+    +     (been ? "Stamp collected \u2713" : "I\u2019ve been here") + '</button>'
+    +   '<button class="btn" data-copy="' + id + '">Copy result</button>'
+    +   (canFlip ? '<button class="btn" data-flip="1">' + flipLabel + '</button>' : '')
+    +   (fromExplore
+          ? '<button class="btn" data-explore-back="1">Back to all 65</button>'
+            + '<button class="btn" data-replay="' + id + '">Play this path in the picker</button>'
+            + '<button class="btn rust" data-play="1">Play the picker</button>'
+          : '<button class="btn rust" data-play="1">Play again</button>')
+    + '</div>'
+    + '<p class="stamp-note" data-stamp-note>' + stampNote() + '</p>'
+    + '</div>';
+}
+
+function stampNote(){
+  var n = visitedCount();
+  return "Passport stamps collected this session: " + n + " of 64 designated national parks"
+    + (visited[CAHOKIA] ? ", plus Cahokia Mounds" : "") + ".";
+}
+
+function renderStateEnding(){
+  var steps = answerPath();
+  stage.innerHTML = '<div class="card">'
+    + '<p class="q-label">Your answer</p>'
+    + '<div class="result-hero">' + sceneSVG("plains", "Stylized landscape") + '</div>'
+    + '<p class="result-state">No national park required</p>'
+    + '<h2 class="park-name" tabindex="-1" id="q-heading">That\u2019s OK</h2>'
+    + '<p class="why">There are lots of state and local parks to choose from \u2014 '
+    + 'often closer to home, quieter, and every bit as beautiful.</p>'
+    + pathListHTML(steps, true, "How you got here")
+    + '<div class="result-actions">'
+    +   '<button class="btn" data-flip="1">Flip the last answer</button>'
+    +   '<button class="btn rust" data-play="1">Play again</button>'
+    +   '<button class="btn" data-explore="1">Explore all 65 anyway</button>'
+    + '</div></div>';
+  wireResultButtons();
+}
+
+function renderPicker(focus){
+  renderProgress();
+  if(current.park){
+    stage.innerHTML = resultHTML(current.park, answerPath(), false);
+    wireResultButtons();
+  } else if(current.end){
+    renderStateEnding();
+  } else {
+    renderQuestion();
+  }
+  if(focus){
+    var h = $("q-heading");
+    if(h) h.focus({preventScroll:true});
+  }
+}
+
+function wireResultButtons(){
+  Array.prototype.forEach.call(stage.querySelectorAll("[data-jump-step]"), function(btn){
+    btn.addEventListener("click", function(){
+      jumpTo(parseInt(btn.getAttribute("data-jump-step"), 10));
+    });
+  });
+  Array.prototype.forEach.call(stage.querySelectorAll("[data-visited]"), function(btn){
+    btn.addEventListener("click", function(){
+      var id = btn.getAttribute("data-visited");
+      visited[id] = !visited[id];
+      if(mode === "explore" && exploreDetail) renderExploreDetail(exploreDetail);
+      else renderPicker(false);
+      renderGrid();
+    });
+  });
+  Array.prototype.forEach.call(stage.querySelectorAll("[data-copy]"), function(btn){
+    btn.addEventListener("click", function(){ copyResult(btn.getAttribute("data-copy"), btn); });
+  });
+  Array.prototype.forEach.call(stage.querySelectorAll("[data-flip]"), function(btn){
+    btn.addEventListener("click", flipLast);
+  });
+  Array.prototype.forEach.call(stage.querySelectorAll("[data-replay]"), function(btn){
+    btn.addEventListener("click", function(){ replayPath(btn.getAttribute("data-replay")); });
+  });
+  Array.prototype.forEach.call(stage.querySelectorAll("[data-play]"), function(btn){
+    btn.addEventListener("click", function(){ setMode("picker"); restart(); });
+  });
+  Array.prototype.forEach.call(stage.querySelectorAll("[data-explore]"), function(btn){
+    btn.addEventListener("click", function(){ setMode("explore"); });
+  });
+  Array.prototype.forEach.call(stage.querySelectorAll("[data-explore-back]"), function(btn){
+    btn.addEventListener("click", function(){
+      exploreDetail = null;
+      $("view-explore").classList.remove("hidden");
+      stage.innerHTML = "";
+      $("view-picker").classList.add("hidden");
+      renderGrid();
+    });
+  });
+}
+
+function copyResult(id, btn){
+  var p = PARKS[id];
+  var steps = (mode !== "picker" || exploreDetail === id) ? PATH_BY_ID[id] : answerPath();
+  var text = "The National Park Picker sent me to " + p[0] + " (" + p[1] + ").\n"
+    + "Path to get it:\n"
+    + steps.map(function(s, i){ return (i+1) + ". " + s.q + " \u2192 " + s.a; }).join("\n") + "\n"
+    + parkUrl(id);
+  function done(){
+    var old = btn.textContent;
+    btn.textContent = "Copied \u2713";
+    setTimeout(function(){ btn.textContent = old; }, 1800);
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+  } else { fallbackCopy(text); done(); }
+}
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); }catch(e){}
+  document.body.removeChild(ta);
+}
+
+/* ---------- navigation ---------- */
+function choose(i){
+  if(current.park || current.end) return;
+  if(i < 0 || i >= current.options.length) return;
+  path.push({node: current, optionIndex: i});
+  current = current.options[i].next;
+  renderPicker(true);
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function goBack(){
+  if(!path.length) return;
+  var step = path.pop();
+  current = step.node;
+  renderPicker(true);
+}
+function jumpTo(i){
+  // Re-ask question i: keep answers before it.
+  current = path[i].node;
+  path = path.slice(0, i);
+  renderPicker(true);
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function flipLast(){
+  if(!path.length) return;
+  var step = path[path.length-1];
+  var nextIndex = (step.optionIndex + 1) % step.node.options.length;
+  path[path.length-1] = {node: step.node, optionIndex: nextIndex};
+  current = step.node.options[nextIndex].next;
+  renderPicker(true);
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function restart(){
+  path = []; current = TREE;
+  renderPicker(true);
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function replayPath(id){
+  // Walk the tree following this park's recorded answers, then show its
+  // result card in the picker (steps there are tappable to jump back).
+  var steps = PATH_BY_ID[id];
+  if(!steps) return;
+  var node = TREE, newPath = [];
+  for(var i = 0; i < steps.length; i++){
+    var idx = -1;
+    for(var j = 0; j < node.options.length; j++){
+      if(node.q === steps[i].q && node.options[j].label === steps[i].a){ idx = j; break; }
+    }
+    if(idx === -1) return; // tree changed under us; leave state untouched
+    newPath.push({node: node, optionIndex: idx});
+    node = node.options[idx].next;
+  }
+  if(node.park !== id) return;
+  path = newPath; current = node;
+  setMode("picker");
+  renderPicker(true);
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+
+/* ---------- explore ---------- */
+function renderGrid(){
+  var q = $("search").value.trim().toLowerCase();
+  var ids = Object.keys(PARKS).sort(function(a,b){ return PARKS[a][0].localeCompare(PARKS[b][0]); });
+  var shown = ids.filter(function(id){
+    var p = PARKS[id];
+    if(q && (p[0] + " " + p[1]).toLowerCase().indexOf(q) === -1) return false;
+    if(exploreFilter === "been" && !visited[id]) return false;
+    if(exploreFilter === "notyet" && visited[id]) return false;
+    return true;
+  });
+  $("visited-summary").innerHTML = "Passport stamps: <strong>" + visitedCount() + " / 64</strong> designated national parks"
+    + (visited[CAHOKIA] ? " \u00b7 plus Cahokia Mounds, the beloved impostor" : "")
+    + " \u00b7 showing " + shown.length + " of 65 destinations"
+    + " \u00b7 ticks are kept for this session";
+  $("grid").innerHTML = shown.map(function(id){
+    var p = PARKS[id];
+    var been = !!visited[id];
+    var steps = PATH_BY_ID[id] || [];
+    var open = !!expandedPaths[id];
+    return '<article class="park-card">'
+      + '<div class="strip"><img src="' + parkPhoto(id) + '" alt="" loading="lazy" decoding="async"></div>'
+      + '<div class="body"><span class="st">' + esc(p[1]) + '</span>'
+      + '<h3>' + esc(p[0]) + '</h3>'
+      + (id === CAHOKIA ? '<span class="badge">Not a designated national park</span>' : '')
+      + '<p>' + esc(p[4]) + '</p>'
+      + '<button type="button" class="btn path-toggle" data-path-toggle="' + id + '" '
+      +   'aria-expanded="' + open + '" aria-controls="card-path-' + id + '">'
+      +   '<span>Path to get it \u00b7 ' + steps.length + ' question' + (steps.length===1?"":"s") + '</span>'
+      +   '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" '
+      +     'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>'
+      + '</button>'
+      + '<div class="card-path' + (open ? '' : ' hidden') + '" id="card-path-' + id + '">'
+      +   pathStepsHTML(steps, false)
+      +   '<button type="button" class="btn" data-replay-path="' + id + '">Play this path in the picker</button>'
+      + '</div>'
+      + '<div class="row">'
+      +   '<button class="btn primary" data-detail="' + id + '">Open park</button>'
+      +   '<button class="btn visited-btn" data-grid-visited="' + id + '" aria-pressed="' + been + '">'
+      +     (been ? "Stamp \u2713" : "I\u2019ve been here") + '</button>'
+      + '</div></div></article>';
+  }).join("");
+  $("explore-empty").classList.toggle("hidden", shown.length > 0);
+  Array.prototype.forEach.call($("grid").querySelectorAll("[data-detail]"), function(btn){
+    btn.addEventListener("click", function(){ renderExploreDetail(btn.getAttribute("data-detail")); });
+  });
+  Array.prototype.forEach.call($("grid").querySelectorAll("[data-path-toggle]"), function(btn){
+    btn.addEventListener("click", function(){
+      var id = btn.getAttribute("data-path-toggle");
+      expandedPaths[id] = !expandedPaths[id];
+      btn.setAttribute("aria-expanded", expandedPaths[id] ? "true" : "false");
+      var panel = document.getElementById("card-path-" + id);
+      if(panel) panel.classList.toggle("hidden", !expandedPaths[id]);
+    });
+  });
+  Array.prototype.forEach.call($("grid").querySelectorAll("[data-replay-path]"), function(btn){
+    btn.addEventListener("click", function(){ replayPath(btn.getAttribute("data-replay-path")); });
+  });
+  Array.prototype.forEach.call($("grid").querySelectorAll("[data-grid-visited]"), function(btn){
+    btn.addEventListener("click", function(){
+      var id = btn.getAttribute("data-grid-visited");
+      visited[id] = !visited[id];
+      renderGrid();
+    });
+  });
+}
+
+function renderExploreDetail(id){
+  exploreDetail = id;
+  $("view-explore").classList.add("hidden");
+  $("view-picker").classList.remove("hidden");
+  // Progress/crumbs describe the picker; hide them for explore detail.
+  $("progress-answered").parentNode.classList.add("hidden");
+  $("crumbs").classList.add("hidden");
+  document.querySelector(".bar").classList.add("hidden");
+  stage.innerHTML = resultHTML(id, PATH_BY_ID[id], true);
+  wireResultButtons();
+  var h = $("q-heading"); if(h) h.focus({preventScroll:true});
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+function clearExploreDetailChrome(){
+  $("progress-answered").parentNode.classList.remove("hidden");
+  $("crumbs").classList.remove("hidden");
+  document.querySelector(".bar").classList.remove("hidden");
+}
+
+/* ---------- flowchart ---------- */
+var STATE_PATH = (ENDPOINTS.filter(function(e){ return e.id === "__state__"; })[0] || {}).path || [];
+var flowView = "chart";        // "chart" | "outline"
+var flowPinned = null;         // park id, "__state__", or null
+var flowHoverKey = null;
+var FLOW = {
+  built:false, chartInit:false, fitted:true,
+  W:2830, H:1460, scale:1, tx:0, ty:0,
+  byId:{}, leafByPark:{}, endNode:null, root:null,
+  suppressClickUntil:0
+};
+/* Poster layout, recreating the original chart's arrangement: the big start
+   sign top-right, drive-from-the-Lower-48 clusters spreading left and down,
+   arctic/boat-only on the right, tropical along the bottom-right. Each
+   cluster is a subtree laid out as a small tidy tree in its own orientation;
+   the remaining question signposts sit in the gaps, joined by long winding
+   dashed trails. Positions are [col,row,orientation,scale,dx,dy] on a
+   6x4 grid of 462x345 cells. */
+var POSTER = {cardW:138, cardH:96, qW:138, qH:60, dp:146, lp:104,
+              vlp:146, vdp:112, colW:462, rowH:345, ox:30, oy:56};
+var POSTER_CLUSTERS = [
+  ["0.0.0.0.1.0.0",0,0,"U",0.95,0,-30], /* rainforest? yes: Olympic / Rainier */
+  ["0.0.0.0.1.0.1",1,0,"U",0.74,0,-20], /* road across the top */
+  ["0.0.0.0.0",2,0,"U",0.92,0,-15], /* broadleaf */
+  ["0.0.0.0.1.1.0",0,1,"R",0.95,-40,-30], /* famous volcanism */
+  ["0.0.0.0.1.1.1.0",1,1,"R",0.86,0,-20], /* big or ancient */
+  ["0.0.0.0.1.1.1.1.0",2,1,"R",0.7,-105,-85], /* stagecoaches or hoodoos */
+  ["0.0.0.0.1.1.1.1.1",2,1,"R",0.7,80,70], /* canyon? */
+  ["0.0.0.1.0",3,0,"U",0.86,-25,-20], /* mountains far */
+  ["0.0.0.1.1.1",3,1,"D",0.72,30,10], /* rock formations */
+  ["0.0.0.1.1.2",3,2,"R",0.74,30,0], /* canyons */
+  ["0.0.0.2.0",0,2,"R",0.86,-15,-20], /* special forest, no mountains */
+  ["0.0.0.2.1",1,2,"U",0.72,0,0], /* coastal? */
+  ["0.0.0.3.0",2,2,"D",0.95,0,-40], /* how do you want your caves */
+  ["0.0.0.3.1.0",2,3,"R",0.86,0,0], /* buildings ancient/modern */
+  ["0.0.0.3.1.1",3,3,"R",0.74,30,0], /* dead trees or not trees */
+  ["0.0.1.1.0",4,1,"U",0.92,0,-10], /* boat-only forests */
+  ["0.0.1.1.1.2",5,1,"R",0.95,-30,-55], /* huge mountains */
+  ["0.0.1.1.1.1.0",4,2,"R",0.95,-40,-30], /* brown bears, more */
+  ["0.0.1.1.1.1.1",5,2,"R",0.86,20,-20], /* fjords */
+  ["0.0.1.0.0",4,3,"R",0.95,-40,-20], /* active or dormant volcanoes */
+  ["0.0.1.0.1",5,3,"D",0.7,0,0] /* forts, beaches, reefs */
+];
+/* Signposts between clusters (and the lone Capitol Reef / Kobuk Valley
+   cards and the state-parks ending), by node id: [x, y] center. */
+var POSTER_SIGNS = {
+  "0":[2310,160], "0.1":[1975,160], "0.0":[2310,355],
+  "0.0.0":[1800,355], "0.0.0.0":[1150,370], "0.0.0.0.1":[620,370],
+  "0.0.0.0.1.0":[330,300], "0.0.0.0.1.1":[260,685],
+  "0.0.0.0.1.1.1":[720,710], "0.0.0.0.1.1.1.1":[1250,445],
+  "0.0.0.1":[1580,370], "0.0.0.1.1":[1470,725], "0.0.0.1.1.0":[1955,665],
+  "0.0.0.2":[430,1065], "0.0.0.3":[1170,1015], "0.0.0.3.1":[1010,1085],
+  "0.0.1":[2100,1035], "0.0.1.0":[1935,1095], "0.0.1.1":[2050,745],
+  "0.0.1.1.1":[2620,685], "0.0.1.1.1.0":[2390,685], "0.0.1.1.1.1":[2260,770]
+};
+var POSTER_ZONES = [
+  ["Mountains + forest",0,0,3,2,"46,107,74"],
+  ["Mountains, no forest",3,0,1,3,"179,85,46"],
+  ["Forest, no mountains",0,2,2,1,"46,107,74"],
+  ["Neither",2,2,2,2,"107,66,38"],
+  ["Arctic & boat-only",4,1,2,2,"56,97,126"],
+  ["Tropical",4,3,2,1,"31,138,120"]
+];
+
+function flowHash(str){
+  var h = 0;
+  for(var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 9973;
+  return h / 9973; /* 0..1, deterministic per node */
+}
+function indexFlow(node, parent, incoming, fid){
+  node._fid = fid; node._parent = parent; node._incoming = incoming;
+  FLOW.byId[fid] = node;
+  if(node.park) FLOW.leafByPark[node.park] = node;
+  if(node.end) FLOW.endNode = node;
+  if(node.q) node.options.forEach(function(o, i){
+    indexFlow(o.next, node, o.label, fid + "." + i);
+  });
+}
+function subtreeLeaves(node){
+  if(node.park || node.end) return 1;
+  return node.options.reduce(function(s, o){ return s + subtreeLeaves(o.next); }, 0);
+}
+function subtreeDepth(node){
+  if(node.park || node.end) return 0;
+  return 1 + Math.max.apply(null, node.options.map(function(o){ return subtreeDepth(o.next); }));
+}
+/* Small tidy tree inside one cluster. orient is the direction the trail
+   flows from the cluster's question signpost toward its park cards. */
+function layoutCluster(root, col, row, orient, scale, dx, dy){
+  var leaf = 0, horiz = (orient === "L" || orient === "R");
+  (function rec(node, dep){
+    if(node.park || node.end){
+      if(horiz){ node._lx = dep * POSTER.dp; node._ly = leaf * POSTER.lp; }
+      else { node._lx = leaf * POSTER.vlp; node._ly = dep * POSTER.vdp; }
+      leaf++;
+      return;
+    }
+    node.options.forEach(function(o){ rec(o.next, dep + 1); });
+    /* Align each signpost with its biggest branch so the main trail runs
+       straight and smaller branches peel off it, poster-style. */
+    var big = node.options.reduce(function(a, o){
+      return subtreeLeaves(o.next) > subtreeLeaves(a.next) ? o : a;
+    }, node.options[0]).next;
+    if(horiz){ node._lx = dep * POSTER.dp; node._ly = big._ly; }
+    else { node._lx = big._lx; node._ly = dep * POSTER.vdp; }
+  })(root, 0);
+  var dep = subtreeDepth(root), leaves = subtreeLeaves(root);
+  var w = horiz ? dep * POSTER.dp + POSTER.cardW : leaves * POSTER.vlp;
+  var h = horiz ? leaves * POSTER.lp : dep * POSTER.vdp + POSTER.cardH;
+  if(orient === "L" || orient === "U"){
+    (function flip(node){
+      if(orient === "L") node._lx = dep * POSTER.dp - node._lx;
+      else node._ly = dep * POSTER.vdp - node._ly;
+      if(node.q) node.options.forEach(function(o){ flip(o.next); });
+    })(root);
+  }
+  var cellX = POSTER.ox + col * POSTER.colW, cellY = POSTER.oy + row * POSTER.rowH;
+  var x0 = cellX + (POSTER.colW - 20 - w * scale) / 2 + dx;
+  var y0 = cellY + (POSTER.rowH - 20 - h * scale) / 2 + dy;
+  (function place(node){
+    node._cx = x0 + (node._lx + 70) * scale;
+    node._cy = y0 + (node._ly + 50) * scale;
+    node._scale = scale;
+    if(node.q) node.options.forEach(function(o){ place(o.next); });
+  })(root);
+}
+function layoutPoster(){
+  FLOW.root = TREE;
+  indexFlow(TREE, null, "", "0");
+  POSTER_CLUSTERS.forEach(function(c){
+    layoutCluster(FLOW.byId[c[0]], c[1], c[2], c[3], c[4], c[5], c[6]);
+  });
+  Object.keys(POSTER_SIGNS).forEach(function(fid){
+    var node = FLOW.byId[fid];
+    node._cx = POSTER_SIGNS[fid][0];
+    node._cy = POSTER_SIGNS[fid][1];
+    node._scale = 1;
+  });
+  Object.keys(FLOW.byId).forEach(function(fid){
+    var node = FLOW.byId[fid], s = node._scale || 1;
+    if(!node._parent){ node._w = 344; node._h = 152; }
+    else if(node.end){ node._w = 178; node._h = 110; }
+    else if(node.park){ node._w = POSTER.cardW * s; node._h = POSTER.cardH * s; }
+    else { node._w = POSTER.qW * s; node._h = POSTER.qH * s; }
+    /* Slight varied angles and offsets, like signs nailed up by hand. */
+    var j = flowHash(fid);
+    node._rot = node._parent ? (j - 0.5) * 3.4 : 0;
+    if(node._parent){
+      node._cx += (flowHash(fid + "x") - 0.5) * 9;
+      node._cy += (flowHash(fid + "y") - 0.5) * 9;
+    }
+  });
+}
+function flowChain(node){
+  var chain = [];
+  for(var n = node; n; n = n._parent) chain.unshift(n);
+  return chain;
+}
+function flowTargetNode(key){
+  if(!key) return null;
+  return key === "__state__" ? FLOW.endNode : FLOW.leafByPark[key];
+}
+
+function chartNodeHTML(node){
+  var style = 'left:' + (node._cx - node._w / 2) + 'px;top:' + (node._cy - node._h / 2)
+    + 'px;width:' + node._w + 'px;height:' + node._h + 'px;transform:rotate('
+    + node._rot.toFixed(2) + 'deg)';
+  var incoming = '<span class="flow-incoming">' + esc(node._incoming || "Start") + '</span>'
+    + '<span class="flow-step-badge" aria-hidden="true"></span>';
+  if(node.q){
+    return '<div class="flow-node flow-q' + (node._parent ? '' : ' flow-root')
+      + '" data-flow-node="' + node._fid + '" style="' + style + '">' + incoming
+      + '<span class="flow-q-text">' + esc(node.q) + '</span></div>';
+  }
+  if(node.end){
+    return '<button type="button" class="flow-node flow-end" data-flow-node="' + node._fid
+      + '" data-flow-end="1" style="' + style + '" aria-label="State and local parks ending. Show its path.">'
+      + incoming + '<span class="flow-park-name">State &amp; local parks</span>'
+      + '<span class="flow-park-sub">That&rsquo;s OK &mdash; lots to choose from</span></button>';
+  }
+  var p = PARKS[node.park];
+  return '<button type="button" class="flow-node flow-park" data-flow-node="' + node._fid
+    + '" data-flow-park="' + node.park + '" style="' + style + '" aria-label="'
+    + esc(p[0]) + ', ' + esc(p[1]) + '. Show its path through the flowchart.">'
+    + incoming
+    + '<img class="flow-park-photo" src="' + parkPhoto(node.park) + '" alt="" loading="lazy" decoding="async">'
+    + '<span class="flow-park-name">' + esc(p[0])
+    + (node.park === CAHOKIA ? ' (impostor)' : '') + '</span></button>';
+}
+function outlineHTML(node){
+  var badge = '<span class="flow-step-badge" aria-hidden="true"></span>';
+  var answer = node._parent
+    ? '<span class="ol-answer">' + esc(node._incoming) + '</span>'
+    : '<span class="ol-answer start">Start</span>';
+  if(node.q){
+    return '<li data-flow-node="' + node._fid + '"><div class="ol-q-row">' + badge + answer
+      + '<span class="ol-q-text">' + esc(node.q) + '</span></div><ul>'
+      + node.options.map(function(o){ return outlineHTML(o.next); }).join("")
+      + '</ul></li>';
+  }
+  if(node.end){
+    return '<li data-flow-node="' + node._fid + '"><button type="button" class="ol-park end" data-flow-end="1">'
+      + badge + answer + '<span class="ol-park-name">State &amp; local parks</span>'
+      + '<span class="ol-park-state">That&rsquo;s OK ending</span></button></li>';
+  }
+  var p = PARKS[node.park];
+  return '<li data-flow-node="' + node._fid + '"><button type="button" class="ol-park" data-flow-park="'
+    + node.park + '">' + badge
+    + '<img src="' + parkPhoto(node.park) + '" alt="" loading="lazy" decoding="async">' + answer
+    + '<span class="ol-park-name">' + esc(p[0]) + '</span>'
+    + '<span class="ol-park-state">' + esc(p[1])
+    + (node.park === CAHOKIA ? ' &middot; not a designated park' : '') + '</span></button></li>';
+}
+function trailPath(parent, node){
+  var x1 = parent._cx, y1 = parent._cy, x2 = node._cx, y2 = node._cy;
+  var dx = x2 - x1, dy = y2 - y1;
+  var len = Math.hypot(dx, dy) || 1;
+  var px = -dy / len, py = dx / len;
+  /* Winding S-curve, amount varies per trail like a hand-drawn dashed line. */
+  var bend = (flowHash(node._fid + "trail") - 0.5) * Math.min(150, len * 0.45);
+  var c1x = x1 + dx * 0.32 + px * bend, c1y = y1 + dy * 0.32 + py * bend;
+  var c2x = x1 + dx * 0.68 - px * bend * 0.7, c2y = y1 + dy * 0.68 - py * bend * 0.7;
+  return 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1)
+    + ' C' + c1x.toFixed(1) + ' ' + c1y.toFixed(1)
+    + ', ' + c2x.toFixed(1) + ' ' + c2y.toFixed(1)
+    + ', ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
+}
+
+function buildFlow(){
+  if(FLOW.built) return;
+  FLOW.built = true;
+  layoutPoster();
+
+  var zones = POSTER_ZONES.map(function(z){
+    var x = POSTER.ox + z[1] * POSTER.colW - 16, y = POSTER.oy + z[2] * POSTER.rowH - 16;
+    var w = z[3] * POSTER.colW + 12, h = z[4] * POSTER.rowH + 12;
+    return '<div class="flow-zone" style="left:' + x + 'px;top:' + y + 'px;width:' + w
+      + 'px;height:' + h + 'px;background:rgba(' + z[5] + ',.09);border-color:rgba('
+      + z[5] + ',.45)"></div>'
+      + '<div class="flow-zone-label" style="left:' + (x + 22) + 'px;top:' + y + 'px">'
+      + esc(z[0]) + '</div>';
+  }).join("");
+
+  var credit = '<div class="flow-credit" style="left:36px;top:1112px;width:428px">'
+    + '<p class="fc-kicker">Original flowchart by</p>'
+    + '<p class="fc-name"><a href="https://www.reddit.com/r/nationalparks/s/jQN4cPgoAt" '
+    + 'target="_blank" rel="noopener">u/Laiheuhsa</a></p>'
+    + '<p>r/nationalparks &middot; Version 1.0 (2026.12), arranged by L&auml;husa</p>'
+    + '<div class="fc-legend">'
+    + '<div><span class="legend-swatch"></span><span>A question; the pill on top is the answer that leads to it</span></div>'
+    + '<div><span class="legend-swatch park"></span><span>A park &mdash; hover or tap it to light up its route</span></div>'
+    + '<div><span class="legend-swatch route"></span><span>The route, numbered in the order questions are asked</span></div>'
+    + '</div></div>';
+
+  var edges = [], nodes = [];
+  Object.keys(FLOW.byId).forEach(function(fid){
+    var node = FLOW.byId[fid];
+    nodes.push(chartNodeHTML(node));
+    if(node._parent){
+      edges.push('<path data-flow-edge="' + fid + '" d="'
+        + trailPath(node._parent, node) + '"/>');
+    }
+  });
+  var canvas = $("flow-canvas");
+  canvas.style.width = FLOW.W + "px";
+  canvas.style.height = FLOW.H + "px";
+  canvas.innerHTML = zones
+    + '<svg class="flow-edges" width="' + FLOW.W + '" height="' + FLOW.H
+    + '" viewBox="0 0 ' + FLOW.W + ' ' + FLOW.H + '" aria-hidden="true">'
+    + edges.join("") + '</svg>' + credit + nodes.join("");
+  $("flow-outline").innerHTML = "<ul>" + outlineHTML(TREE) + "</ul>";
+
+  var find = $("flow-find");
+  Object.keys(PARKS).sort(function(a, b){ return PARKS[a][0].localeCompare(PARKS[b][0]); })
+    .forEach(function(id){
+      var opt = document.createElement("option");
+      opt.value = id;
+      opt.textContent = PARKS[id][0] + " \u2014 " + PARKS[id][1];
+      find.appendChild(opt);
+    });
+
+  renderFlowPanel(null, true);
+  setFlowView("chart");
+}
+
+
+/* ----- highlight + path panel ----- */
+function applyFlowHighlight(key){
+  var canvas = $("flow-canvas"), outline = $("flow-outline");
+  [canvas, outline].forEach(function(root){
+    root.classList.toggle("has-selection", !!key);
+    Array.prototype.forEach.call(root.querySelectorAll(".on-path, .is-selected"), function(el){
+      el.classList.remove("on-path"); el.classList.remove("is-selected");
+    });
+    Array.prototype.forEach.call(root.querySelectorAll(".flow-step-badge"), function(b){
+      b.textContent = "";
+    });
+  });
+  var node = flowTargetNode(key);
+  if(!node) return;
+  var chain = flowChain(node), step = 0;
+  chain.forEach(function(n){
+    var isLeaf = n === node;
+    if(n.q) step++;
+    Array.prototype.forEach.call(
+      document.querySelectorAll('[data-flow-node="' + n._fid + '"]'), function(el){
+        el.classList.add("on-path");
+        if(isLeaf) el.classList.add("is-selected");
+        var badge = el.querySelector(".flow-step-badge");
+        if(badge) badge.textContent = isLeaf ? "\u2713" : String(step);
+      });
+    var edge = canvas.querySelector('[data-flow-edge="' + n._fid + '"]');
+    if(edge) edge.classList.add("on-path");
+  });
+}
+function renderFlowPanel(key, pinned){
+  var panel = $("flow-panel");
+  panel.classList.toggle("has-selection", !!key);
+  if(!key){
+    panel.innerHTML = '<p class="panel-kicker">Route finder</p>'
+      + '<h3>Pick a park, see its path</h3>'
+      + '<p class="panel-note">Hover any park in the chart to preview the exact route the '
+      + 'flowchart takes to reach it. Click or tap to pin the route here, or use '
+      + '&ldquo;Find a park&rdquo; above to jump straight to one.</p>'
+      + '<div class="flow-legend">'
+      + '<div><span class="legend-swatch"></span><span>A question on the chart; the pill on top is the answer that leads to it.</span></div>'
+      + '<div><span class="legend-swatch park"></span><span>One of the 65 endpoints &mdash; 64 national parks plus Cahokia Mounds.</span></div>'
+      + '<div><span class="legend-swatch route"></span><span>The highlighted route, numbered in the order the questions are asked.</span></div>'
+      + '</div>'
+      + '<p class="panel-note">Chart by <a href="https://www.reddit.com/r/nationalparks/s/jQN4cPgoAt" '
+      + 'target="_blank" rel="noopener">u/Laiheuhsa on r/nationalparks</a>.</p>';
+    return;
+  }
+  var closeBtn = '<button type="button" class="panel-close" data-flow-clear="1" '
+    + 'aria-label="Clear highlighted route">&times;</button>';
+  var kicker = pinned ? "Pinned route" : "Preview &mdash; click or tap to pin";
+  if(key === "__state__"){
+    panel.innerHTML = closeBtn
+      + '<p class="panel-kicker">' + kicker + '</p>'
+      + '<h3>State &amp; local parks</h3>'
+      + '<p class="panel-state">The &ldquo;that&rsquo;s OK&rdquo; ending</p>'
+      + '<p class="panel-blurb">Answer &ldquo;No&rdquo; to the very first question and the chart '
+      + 'sends you to the state and local parks instead &mdash; often closer, quieter, and every bit as beautiful.</p>'
+      + pathListHTML(STATE_PATH, false, "Path to get here")
+      + '<div class="result-actions">'
+      + '<button class="btn rust" data-flow-play-picker="1">Play the picker</button>'
+      + '<button class="btn" data-flow-clear="1">Clear highlight</button></div>';
+    return;
+  }
+  var p = PARKS[key];
+  panel.innerHTML = closeBtn
+    + '<img class="panel-photo" src="' + parkPhoto(key) + '" alt="Photo of ' + esc(p[0]) + '">'
+    + '<p class="panel-kicker">' + kicker + '</p>'
+    + '<h3>' + esc(p[0]) + '</h3>'
+    + '<p class="panel-state">' + esc(p[1])
+    + (key === CAHOKIA ? ' &middot; State Historic Site' : ' &middot; National Park') + '</p>'
+    + '<p class="panel-blurb">' + esc(p[4]) + '</p>'
+    + (key === CAHOKIA
+        ? '<p class="panel-note"><strong>The beloved impostor:</strong> not a designated national '
+          + 'park, but the chart includes it anyway.</p>'
+        : '')
+    + pathListHTML(PATH_BY_ID[key], false, "Path to get it")
+    + '<div class="result-actions">'
+    + '<button class="btn primary" data-flow-play="' + key + '">Play this path</button>'
+    + '<a class="btn" href="' + parkUrl(key) + '" target="_blank" rel="noopener">'
+    + (key === CAHOKIA ? "cahokiamounds.org" : "Official NPS page") + '</a>'
+    + '<button class="btn" data-flow-copy="' + key + '">Copy path</button>'
+    + '</div>';
+}
+function showFlowRoute(key, pinned){
+  applyFlowHighlight(key);
+  renderFlowPanel(key, pinned);
+}
+function pinFlowRoute(key){
+  flowPinned = (flowPinned === key) ? null : key;
+  $("flow-find").value = (flowPinned && flowPinned !== "__state__") ? flowPinned : "";
+  showFlowRoute(flowPinned, true);
+}
+function clearFlowRoute(){
+  flowPinned = null; flowHoverKey = null;
+  $("flow-find").value = "";
+  showFlowRoute(null, true);
+}
+
+/* ----- chart pan / zoom ----- */
+function setFlowTransform(scale, tx, ty){
+  FLOW.scale = Math.max(0.05, Math.min(2.2, scale));
+  FLOW.tx = tx; FLOW.ty = ty;
+  $("flow-canvas").style.transform =
+    "translate(" + tx + "px," + ty + "px) scale(" + FLOW.scale + ")";
+  $("zoom-label").textContent = Math.round(FLOW.scale * 100) + "%";
+}
+function zoomFlowAt(cx, cy, factor){
+  var next = Math.max(0.05, Math.min(2.2, FLOW.scale * factor));
+  var wx = (cx - FLOW.tx) / FLOW.scale, wy = (cy - FLOW.ty) / FLOW.scale;
+  FLOW.fitted = false;
+  setFlowTransform(next, cx - wx * next, cy - wy * next);
+}
+function fitFlow(){
+  var vp = $("flow-viewport");
+  var vw = vp.clientWidth, vh = vp.clientHeight;
+  if(!vw || !vh) return;
+  var scale = Math.min(vw / FLOW.W, vh / FLOW.H) * 0.985;
+  FLOW.fitted = true;
+  setFlowTransform(scale, (vw - FLOW.W * scale) / 2, (vh - FLOW.H * scale) / 2);
+}
+function centerFlowNode(node, minScale){
+  if(!node) return;
+  var vp = $("flow-viewport");
+  var scale = Math.max(FLOW.scale, minScale || 0.85);
+  FLOW.fitted = false;
+  setFlowTransform(scale,
+    vp.clientWidth * (window.innerWidth < 760 ? 0.5 : 0.38) - node._cx * scale,
+    vp.clientHeight * (window.innerWidth < 760 ? 0.3 : 0.5) - node._cy * scale);
+}
+function goFlowStart(){
+  var vp = $("flow-viewport");
+  var scale = vp.clientWidth < 700 ? 0.52 : 0.92;
+  FLOW.fitted = false;
+  setFlowTransform(scale,
+    vp.clientWidth / 2 - FLOW.root._cx * scale,
+    vp.clientHeight * 0.42 - FLOW.root._cy * scale);
+}
+function setFlowView(next){
+  flowView = next;
+  $("flow-view-chart").setAttribute("aria-pressed", next === "chart" ? "true" : "false");
+  $("flow-view-outline").setAttribute("aria-pressed", next === "outline" ? "true" : "false");
+  $("flow-viewport").classList.toggle("hidden", next !== "chart");
+  $("flow-chart-hint").classList.toggle("hidden", next !== "chart");
+  $("flow-zoom-controls").classList.toggle("hidden", next !== "chart");
+  $("flow-outline").classList.toggle("hidden", next !== "outline");
+  if(next === "chart"){
+    if(!FLOW.chartInit){
+      FLOW.chartInit = true;
+      /* Open with the whole poster fitted to the screen, like the image. */
+      requestAnimationFrame(fitFlow);
+    }
+    else if(flowPinned) centerFlowNode(flowTargetNode(flowPinned), 0.8);
+    else if(FLOW.fitted) requestAnimationFrame(fitFlow);
+  }
+}
+
+function wireFlow(){
+  var section = $("view-flow"), vp = $("flow-viewport");
+  function keyFromEvent(e){
+    var el = e.target.closest ? e.target.closest("[data-flow-park],[data-flow-end]") : null;
+    if(!el) return null;
+    return el.getAttribute("data-flow-park") || "__state__";
+  }
+  section.addEventListener("mouseover", function(e){
+    var key = keyFromEvent(e);
+    if(key && key !== flowHoverKey){
+      flowHoverKey = key;
+      if(key !== flowPinned) showFlowRoute(key, false);
+    }
+  });
+  function inPanel(el){
+    return !!(el && el.closest && el.closest("#flow-panel"));
+  }
+  section.addEventListener("mouseout", function(e){
+    var key = keyFromEvent(e);
+    var toKey = e.relatedTarget ? keyFromEvent({target:e.relatedTarget}) : null;
+    if(key && key === flowHoverKey && toKey !== key && !inPanel(e.relatedTarget)){
+      flowHoverKey = null;
+      showFlowRoute(flowPinned, true);
+    } else if(!key && flowHoverKey && inPanel(e.target)
+        && !inPanel(e.relatedTarget) && !toKey){
+      /* Leaving the preview panel without pinning: revert to the pinned route. */
+      flowHoverKey = null;
+      showFlowRoute(flowPinned, true);
+    }
+  });
+  section.addEventListener("focusin", function(e){
+    var key = keyFromEvent(e);
+    if(key && key !== flowPinned) showFlowRoute(key, false);
+  });
+  section.addEventListener("focusout", function(e){
+    if(keyFromEvent(e) && !inPanel(e.relatedTarget)) showFlowRoute(flowPinned, true);
+  });
+  section.addEventListener("click", function(e){
+    var clear = e.target.closest ? e.target.closest("[data-flow-clear]") : null;
+    if(clear){ clearFlowRoute(); return; }
+    var play = e.target.closest ? e.target.closest("[data-flow-play]") : null;
+    if(play){ replayPath(play.getAttribute("data-flow-play")); return; }
+    var playPicker = e.target.closest ? e.target.closest("[data-flow-play-picker]") : null;
+    if(playPicker){ setMode("picker"); restart(); return; }
+    var copy = e.target.closest ? e.target.closest("[data-flow-copy]") : null;
+    if(copy){ copyResult(copy.getAttribute("data-flow-copy"), copy); return; }
+    var key = keyFromEvent(e);
+    if(key && Date.now() > FLOW.suppressClickUntil) pinFlowRoute(key);
+  });
+
+  $("flow-view-chart").addEventListener("click", function(){ setFlowView("chart"); });
+  $("flow-view-outline").addEventListener("click", function(){ setFlowView("outline"); });
+  $("flow-clear").addEventListener("click", clearFlowRoute);
+  $("flow-find").addEventListener("change", function(){
+    var id = this.value;
+    if(!id){ clearFlowRoute(); return; }
+    flowPinned = null;           // so pinFlowRoute pins rather than toggles off
+    pinFlowRoute(id);
+    if(flowView === "chart"){
+      centerFlowNode(flowTargetNode(id), 0.85);
+    } else {
+      var el = $("flow-outline").querySelector('[data-flow-park="' + id + '"]');
+      if(el) el.scrollIntoView({block:"start", behavior:"smooth"});
+    }
+  });
+  $("zoom-in").addEventListener("click", function(){
+    zoomFlowAt(vp.clientWidth / 2, vp.clientHeight / 2, 1.3);
+  });
+  $("zoom-out").addEventListener("click", function(){
+    zoomFlowAt(vp.clientWidth / 2, vp.clientHeight / 2, 1 / 1.3);
+  });
+  $("zoom-fit").addEventListener("click", fitFlow);
+  $("zoom-start").addEventListener("click", goFlowStart);
+  vp.addEventListener("dblclick", function(e){
+    var r = vp.getBoundingClientRect();
+    zoomFlowAt(e.clientX - r.left, e.clientY - r.top, e.shiftKey ? 1 / 1.5 : 1.5);
+  });
+  vp.addEventListener("wheel", function(e){
+    if(!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    var r = vp.getBoundingClientRect();
+    zoomFlowAt(e.clientX - r.left, e.clientY - r.top, e.deltaY < 0 ? 1.12 : 1 / 1.12);
+  }, {passive:false});
+
+  /* drag to pan + pinch to zoom */
+  var pointers = {}, pinchDist = 0, moved = 0, lastX = 0, lastY = 0;
+  vp.addEventListener("pointerdown", function(e){
+    pointers[e.pointerId] = {x:e.clientX, y:e.clientY};
+    moved = 0; lastX = e.clientX; lastY = e.clientY;
+    if(Object.keys(pointers).length === 2){
+      var pts = Object.keys(pointers).map(function(k){ return pointers[k]; });
+      pinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    }
+    try{ vp.setPointerCapture(e.pointerId); }catch(err){}
+  });
+  vp.addEventListener("pointermove", function(e){
+    if(!pointers[e.pointerId]) return;
+    pointers[e.pointerId] = {x:e.clientX, y:e.clientY};
+    var ids = Object.keys(pointers);
+    if(ids.length === 2){
+      var a = pointers[ids[0]], b = pointers[ids[1]];
+      var dist = Math.hypot(a.x - b.x, a.y - b.y);
+      if(pinchDist > 0 && dist > 0){
+        var r = vp.getBoundingClientRect();
+        zoomFlowAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, dist / pinchDist);
+      }
+      pinchDist = dist; moved += 10;
+      return;
+    }
+    var dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    moved += Math.abs(dx) + Math.abs(dy);
+    if(moved > 4){
+      FLOW.fitted = false;
+      setFlowTransform(FLOW.scale, FLOW.tx + dx, FLOW.ty + dy);
+    }
+  });
+  function endPointer(e){
+    if(pointers[e.pointerId] && moved > 6) FLOW.suppressClickUntil = Date.now() + 250;
+    delete pointers[e.pointerId];
+    pinchDist = 0;
+  }
+  vp.addEventListener("pointerup", endPointer);
+  vp.addEventListener("pointercancel", endPointer);
+
+  window.addEventListener("resize", function(){
+    if(mode === "flow" && flowView === "chart" && FLOW.fitted) fitFlow();
+  });
+}
+
+/* ---------- mode switching ---------- */
+function setMode(next){
+  mode = next;
+  exploreDetail = null;
+  clearExploreDetailChrome();
+  $("tab-picker").setAttribute("aria-selected", next === "picker" ? "true" : "false");
+  $("tab-explore").setAttribute("aria-selected", next === "explore" ? "true" : "false");
+  $("tab-flow").setAttribute("aria-selected", next === "flow" ? "true" : "false");
+  $("view-picker").classList.toggle("hidden", next !== "picker");
+  $("view-explore").classList.toggle("hidden", next !== "explore");
+  $("view-flow").classList.toggle("hidden", next !== "flow");
+  $("picker-tools").classList.toggle("hidden", next !== "picker");
+  document.body.classList.toggle("flow-wide", next === "flow");
+  if(next === "picker") renderPicker(false);
+  else if(next === "explore") renderGrid();
+  else {
+    buildFlow();
+    if(flowView === "chart" && FLOW.fitted) requestAnimationFrame(fitFlow);
+  }
+}
+
+$("tab-picker").addEventListener("click", function(){ setMode("picker"); });
+$("tab-explore").addEventListener("click", function(){ setMode("explore"); });
+$("tab-flow").addEventListener("click", function(){ setMode("flow"); });
+wireFlow();
+$("btn-back").addEventListener("click", goBack);
+$("btn-restart").addEventListener("click", restart);
+$("search").addEventListener("input", renderGrid);
+Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function(btn){
+  btn.addEventListener("click", function(){
+    exploreFilter = btn.getAttribute("data-filter");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"), function(b){
+      b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+    });
+    renderGrid();
+  });
+});
+
+document.addEventListener("keydown", function(e){
+  var tag = (e.target && e.target.tagName) || "";
+  if(tag === "INPUT" || tag === "TEXTAREA") return;
+  if(mode !== "picker" || exploreDetail) return;
+  if(e.key >= "1" && e.key <= "4"){
+    choose(parseInt(e.key, 10) - 1);
+  } else if(e.key === "Backspace" || e.key === "ArrowLeft"){
+    e.preventDefault();
+    goBack();
+  }
+});
+
+/* ---------- init ---------- */
+$("validation-note").textContent = VALID
+  ? "Tree checked: all 65 endpoints are reachable exactly once (64 designated national parks + Cahokia Mounds), plus the state-and-local-parks ending."
+  : "Warning: tree validation failed (" + PARK_ENDPOINTS.length + " park endpoints, duplicates: " + dupes.join(", ") + ").";
+renderPicker(false);
+renderGrid();
+</script>
+<script>
+/* Embedded on the Passport Stamp Maker site: open straight on the flowchart. */
+window.addEventListener("load", function(){
+  var els = document.querySelectorAll("button, [role=tab], a");
+  for (var i=0;i<els.length;i++){
+    if (/flowchart/i.test(els[i].textContent || "")) { els[i].click(); break; }
+  }
+});
+</script>
+</body>
+</html>

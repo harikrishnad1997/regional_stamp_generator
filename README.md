@@ -84,3 +84,9 @@ Live: https://harikrishnad1997.github.io/regional_stamp_generator/#picker (the o
 - **Canvas Engine**: HTML5 2D Canvas API for real-time compositing, text wrapping, and image scaling.
 - **Libraries**: [exif-js](https://github.com/exif-js/exif-js) for client-side JPEG EXIF metadata extraction.
 - **Data Source**: National Park Service (NPS) Developer API & fallback dataset.
+## National Park Picker flowchart
+
+The picker's Flowchart tab embeds `flowchart/index.html` — the Muse space
+version of u/Laiheuhsa's flowchart, exported as a single self-contained page
+and self-hosted here. To update it, edit the space, re-export, and replace
+that file.

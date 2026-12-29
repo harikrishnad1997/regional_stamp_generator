@@ -1889,12 +1889,16 @@ renderGrid();
 </script>
 <script>
 /* Embedded on the Passport Stamp Maker site: open straight on the flowchart. */
-window.addEventListener("load", function(){
-  var els = document.querySelectorAll("button, [role=tab], a");
-  for (var i=0;i<els.length;i++){
-    if (/flowchart/i.test(els[i].textContent || "")) { els[i].click(); break; }
-  }
-});
+(function(){
+  var tries = 0;
+  var timer = setInterval(function(){
+    var tab = document.getElementById("tab-flow");
+    if (tab) {
+      if (tab.getAttribute("aria-selected") !== "true") tab.click();
+      if (tab.getAttribute("aria-selected") === "true" || ++tries > 20) clearInterval(timer);
+    } else if (++tries > 20) clearInterval(timer);
+  }, 150);
+})();
 </script>
 </body>
 </html>
